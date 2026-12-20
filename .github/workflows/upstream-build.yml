@@ -1,0 +1,72 @@
+name: Jellyfin Web 12.4 build (experimental)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UPSTREAM_SHA: 0a580ce8df89282dfd120b6d5efb8e106da23bd5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate theme inputs
+        run: |
+          node --version
+          npm --version
+          test "$(npm --version | cut -d. -f1)" = 11
+          node build.mjs
+          node --test
+          node integration/make-patch.mjs
+          git diff --exit-code -- dist/theme.css integration/patches/jfgl-v12.4.patch
+      - name: Fetch exact upstream revision
+        run: |
+          git clone --depth 1 --branch v12.4 https://github.com/jellyfin/jellyfin-web.git "$RUNNER_TEMP/jellyfin-web"
+          test "$(git -C "$RUNNER_TEMP/jellyfin-web" rev-parse HEAD)" = "$UPSTREAM_SHA"
+      - name: Install locked dependencies and build stock Web
+        run: |
+          cd "$RUNNER_TEMP/jellyfin-web"
+          npm ci
+          npm run build:production
+          test -f dist/index.html
+          mv dist "$RUNNER_TEMP/stock-web-dist"
+      - name: Apply patch and run integration harness
+        run: |
+          cd "$RUNNER_TEMP/jellyfin-web"
+          patch="$GITHUB_WORKSPACE/integration/patches/jfgl-v12.4.patch"
+          git apply --check "$patch"
+          git apply "$patch"
+          node "$GITHUB_WORKSPACE/integration/check-patched.mjs" .
+          node "$GITHUB_WORKSPACE/integration/check-patched.mjs" . --disabled
+          node "$GITHUB_WORKSPACE/integration/check-patched.mjs" . --fail-import
+      - name: Build enhanced Web
+        run: |
+          cd "$RUNNER_TEMP/jellyfin-web"
+          npm run build:production
+          test -f dist/index.html
+      - name: Verify global theme CSS in compiled initial HTML
+        run: node integration/check-dist-css.mjs "$RUNNER_TEMP/jellyfin-web/dist"
+      - name: Run upstream lint
+        run: |
+          cd "$RUNNER_TEMP/jellyfin-web"
+          npm run lint
+      - name: Upload stock baseline (private repository only)
+        if: ${{ github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stock-web-12.4-test-only
+          path: ${{ runner.temp }}/stock-web-dist/
+          if-no-files-found: error
+      - name: Upload enhanced Web (private repository only)
+        if: ${{ github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jfgl-web-12.4-test-only
+          path: ${{ runner.temp }}/jellyfin-web/dist/
+          if-no-files-found: error

@@ -1,0 +1,17 @@
+<!doctype html><html lang="en" class="layout-desktop"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JFGL synthetic feature test</title><link rel="stylesheet" href="../dist/theme.css"><body><main id="indexPage" class="homePage"><div id="homeTab"><div class="sections" style="min-height:120vh"><h2>Continue Watching</h2><button id="native">Native shelf</button></div></div></main><script type="module">
+import { createEnhancements } from '../enhancements/entry.mjs';
+import { feature } from '../enhancements/feature.mjs';
+import { trailer } from '../enhancements/trailer.mjs';
+const params = new URLSearchParams(location.search); const requests = []; window.requests = requests;
+const item = {Id:'movie',Type:'Movie',MediaType:'Video',Name:'Synthetic film',Overview:'A test title with an original generated preview.',ProductionYear:2026,BackdropImageTags:['1'],LocalTrailerCount:1,UserData:{PlaybackPositionTicks:100}};
+const apiClient = {serverId:()=> 'test',getCurrentUserId:()=> 'viewer'};
+if (params.has('deny')) HTMLMediaElement.prototype.play = () => Promise.reject(new Error('Autoplay denied'));
+let onStart; window.mediaStart = () => onStart?.();
+const controller = createEnhancements({flags:{trailer:true},modules:{feature,trailer},data:()=>({
+    eligibleItems:async()=>[item],metadata:async()=>item,artworkUrl:()=> 'assets/backdrop.png',
+    localTrailers:async()=> params.has('none') ? [] : [{Id:'trailer',MediaType:'Video',LocationType:'FileSystem',Path:'preview.webm'}],
+    trailerUrl:async()=>{requests.push('stream');return params.has('bad') ? 'assets/missing.webm' : 'assets/preview.webm';},
+    mediaBusy:()=>false,onMediaStart:fn=>{onStart=fn;return()=>{onStart=null;}}
+}),actions:{bind(host){const fn=e=>{const action=e.target.dataset.action;if(action) requests.push(action)};host.addEventListener('click',fn);return()=>host.removeEventListener('click',fn)}}});
+controller.mount({root:document.querySelector('#homeTab'),user:{Id:'viewer',Policy:{EnableMediaPlayback:true}},apiClient});window.controller=controller;
+</script></body></html>

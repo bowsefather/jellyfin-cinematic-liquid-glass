@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="en" class="layout-desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jellyfin Home preview</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #101114; color: #f4f4f5; font: 16px/1.45 system-ui, sans-serif; }
+button, select { font: inherit; color: inherit; }
+.hide, [hidden] { display: none !important; }
+
+/* Preview controls live in the outer page. */
+body.fixture-shell { background: #25272b; color: #f4f4f5; color-scheme: dark; }
+.fixture-panel { padding-inline: clamp(1rem, 3vw, 2.5rem); }
+.fixture-tools { display: flex; flex-wrap: wrap; gap: .75rem 1.125rem; align-items: center; padding-block: .875rem; }
+.fixture-tools h1 { margin: 0 .25rem 0 0; font-size: 1.125rem; line-height: 1.25; }
+.fixture-tools label { display: inline-flex; gap: .5rem; align-items: center; font-size: .875rem; font-weight: 550; white-space: nowrap; }
+.fixture-tools :is(select, button) { min-height: 2.25rem; border: 1px solid #686b73; border-radius: .35rem; padding: .25rem .55rem; background: #32353b; }
+.fixture-tools button { cursor: pointer; font-size: .875rem; font-weight: 650; }
+.fixture-tools button:hover { background: #40454f; }
+.fixture-switch { min-height: 2.25rem; cursor: pointer; }
+.fixture-switch input {
+    appearance: none;
+    display: grid;
+    align-items: center;
+    width: 2rem;
+    height: 1.125rem;
+    margin: 0;
+    padding: .125rem;
+    border: 1px solid #81858f;
+    border-radius: 1rem;
+    background: #34373d;
+    cursor: inherit;
+}
+.fixture-switch input::before { content: ""; width: .6875rem; height: .6875rem; border-radius: 50%; background: #c0c4cf; }
+.fixture-switch input:checked { background: #c0ddff; border-color: #c0ddff; }
+.fixture-switch input:checked::before { justify-self: end; background: #172536; }
+.fixture-tools :focus-visible, .fixture-results summary:focus-visible, #preview:focus-visible { outline: 2px solid #c0ddff; outline-offset: 3px; }
+.fixture-results { margin-bottom: .75rem; color: #cfcecf; font-size: .875rem; }
+.fixture-results summary { width: fit-content; cursor: pointer; }
+.fixture-results output { display: block; padding-block: .375rem; color: #f4f4f5; overflow-wrap: anywhere; }
+.fixture-viewport { overflow: auto; background: #16171a; border-block: 1px solid #4c4e53; }
+#preview { display: block; border: 0; margin-inline: auto; }
+@media (forced-colors: active) {
+    .fixture-switch input { appearance: auto; width: auto; height: auto; }
+    .fixture-switch input::before { content: none; }
+}
+
+/* Base layout approximates the stock Home surface inside the iframe. */
+.skinHeader { position: sticky; inset-block-start: 0; z-index: 999; background: #18191c; }
+.headerTop, .headerLeft, .headerRight { display: flex; align-items: center; }
+.headerTop { justify-content: space-between; min-height: 3.5rem; padding-inline: clamp(.5rem, 2vw, 1.5rem); }
+.headerLeft { gap: .5rem; }
+.pageTitle { font-size: 1.25rem; font-weight: 600; }
+.headerButton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.headerButton:hover { background: #ffffff12; }
+.headerButton:focus-visible { outline: 2px solid #c0ddff; outline-offset: -3px; }
+.headerIcon { position: relative; display: block; }
+.mainDrawerButton .headerIcon { width: 1.125rem; height: .125rem; background: currentColor; box-shadow: 0 -.3125rem, 0 .3125rem; }
+.headerSearchButton .headerIcon { width: .875rem; height: .875rem; border: 2px solid currentColor; border-radius: 50%; transform: translate(-1px, -1px); }
+.headerSearchButton .headerIcon::after { content: ""; position: absolute; top: .5625rem; left: .5625rem; width: .4375rem; height: .125rem; background: currentColor; transform: rotate(45deg); transform-origin: left center; }
+
+.page { --stock-home-gutter: clamp(1rem, 2.4vw, 2rem); padding-block: 1.125rem; }
+.homeSectionsContainer > p { margin-inline: var(--stock-home-gutter); color: #c2c3c7; }
+.verticalSection { margin-block-end: 1.75rem; }
+.padded-left, [is="emby-scroller"] { padding-inline: var(--stock-home-gutter); }
+.sectionTitleContainer { margin-block-end: .5rem; }
+.sectionTitle { margin: 0 0 .5rem; font-size: clamp(1.25rem, 2.1vw, 1.625rem); line-height: 1.2; font-weight: 650; }
+.sectionTitleContainer .sectionTitle { margin: 0; }
+.scrollSlider { display: flex; overflow-x: auto; padding-block: .25rem .5rem; scrollbar-width: thin; scrollbar-color: #62666c transparent; }
+.card { flex-shrink: 0; width: clamp(13rem, 22vw, 21.5rem); min-width: 0; }
+.overflowPortraitCard { width: clamp(8.75rem, 14vw, 14rem); }
+.cardBox { margin-inline-end: .75rem; }
+.cardScalable { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .25rem; }
+.overflowPortraitCard .cardScalable { aspect-ratio: 2 / 3; }
+.cardImageContainer { position: absolute; inset: 0; background: #323842; }
+.cardOverlayContainer { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.cardOverlayContainer:hover { background: #0002; }
+.cardOverlayContainer:focus-visible { outline: 2px solid #fff; outline-offset: -4px; box-shadow: inset 0 0 0 2px #111; }
+.itemProgressBar { position: absolute; z-index: 2; inset: auto 0 0; height: .25rem; background: #141518bf; pointer-events: none; }
+.itemProgressBarForeground { height: 100%; background: #00a4dc; }
+.cardFooter { padding-block-start: .375rem; }
+.cardText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
+.cardText-secondary { color: #bfc0c3; font-size: .8125rem; }
+/* Optional test-only image block, with the same content gutter as the shelves. */
+#sampleBanner { position: relative; isolation: isolate; display: grid; align-items: end; min-height: min(31rem, 48vh, max(8rem, 100vh - 23rem)); margin-block: -1.125rem 1.25rem; }
+#sampleBanner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 15%, #1011145c 60%, #101114); pointer-events: none; }
+.sampleCopy { margin-inline: var(--jfgl-home-gutter, var(--stock-home-gutter)); color: #fff; position: relative; z-index: 1; margin-block: 1.7rem; text-shadow: 0 .15em .5em #090b10; }
+.sampleCopy h1 { font-size: clamp(1.9rem, 4vw, 3.25rem); line-height: 1.05; margin: .4rem 0 0; letter-spacing: -.025em; }
+.sampleCopy small { text-transform: uppercase; font-weight: 650; letter-spacing: .12em; font-size: .75rem; }
+dialog { color-scheme: dark; background: #161b23; color: #f6f8fc; border: 1px solid #ffffff2e; border-radius: 1.25rem; width: min(24rem, 90%); padding: 1.5rem; }
+dialog::backdrop { background: #04060bbe; }
+dialog h2 { margin: 0; line-height: 1.15; }
+dialog input { width: 100%; font: inherit; padding: .5rem; }
+dialog button, .fixture-tools #check { background: #b9d6ff; color: #090b10; border-radius: 99px; font-weight: 650; padding: .5em 1.1em; border: 0; cursor: pointer; }
+dialog button { min-height: 2.75rem; }
+.fixture-tools #check:hover { background: white; }
+.fixture-tools select { min-width: 0; max-width: 100%; }
+.fixture-tools label { min-width: 0; max-width: 100%; }
+.fixture-results small { color: #bec7d4; }
+</style>
+<style id="theme">
+/* 00-tokens.css */
+/* Jellyfin Web classic Dark. Shared values for the foundation and later modules. */
+:root {
+    --jfgl-bg: #090b10;
+    --jfgl-surface: #161b23;
+    --jfgl-text: #f6f8fc;
+    --jfgl-muted: #bec7d4;
+    --jfgl-accent: #b9d6ff;
+
+    --jfgl-glass-art-fill: rgba(9, 11, 16, 0.74);
+    --jfgl-glass-art-rim: rgba(255, 255, 255, 0.18);
+    --jfgl-glass-art-top: rgba(255, 255, 255, 0.24);
+    --jfgl-glass-art-filter: blur(20px) saturate(125%);
+    --jfgl-glass-quiet-fill: rgba(22, 27, 35, 0.82);
+    --jfgl-glass-quiet-rim: rgba(255, 255, 255, 0.09);
+    --jfgl-glass-quiet-top: rgba(255, 255, 255, 0.13);
+    --jfgl-glass-quiet-filter: blur(8px);
+    --jfgl-glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+    --jfgl-control-edge: #a9b6c9;
+
+    --jfgl-font: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+    --jfgl-type-body: 1rem;
+    --jfgl-type-meta: 0.875rem;
+    --jfgl-type-heading: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+    --jfgl-radius-card: 0.75rem;
+    --jfgl-radius-panel: 1.25rem;
+    --jfgl-radius-pill: 999px;
+    --jfgl-space-unit: 0.25rem;
+    --jfgl-space-shelf: clamp(2rem, 1.6rem + 0.8vw, 2.75rem);
+    --jfgl-space-gutter: clamp(1rem, 4.45vw, 5rem);
+
+    --jfgl-focus: var(--jfgl-accent);
+    --jfgl-focus-outer: var(--jfgl-bg);
+    --jfgl-focus-width: 3px;
+    --jfgl-focus-offset: 2px;
+    --jfgl-motion-control: 150ms;
+    --jfgl-motion-expand: 210ms;
+    --jfgl-motion-art: 450ms;
+}
+
+html.layout-tv {
+    --jfgl-focus-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --jfgl-motion-control: 0ms;
+        --jfgl-motion-expand: 0ms;
+        --jfgl-motion-art: 0ms;
+    }
+}
+
+/* 01-foundation.css */
+/* Set type on the detail content container. Icons retain their own font rule. */
+.itemDetailPage .mainDetailButtons > button.detailButton .detailButton-content {
+    font-family: var(--jfgl-font);
+}
+
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
+    font-family: var(--jfgl-font);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:focus,
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled:focus {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus);
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow:
+        0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer),
+        var(--jfgl-control-shadow, 0 0 0 transparent);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:focus {
+    /* Jellyfin's emby-button suppresses its outline with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .itemDetailPage .mainDetailButtons > button.detailButton,
+    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
+        transition-duration: var(--jfgl-motion-control);
+    }
+}
+
+/* 02-glass.css */
+/* Start with a solid surface on each eligible control. */
+:where(.itemDetailPage .mainDetailButtons > button:enabled).detailButton,
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled {
+    --jfgl-control-rim: var(--jfgl-glass-quiet-rim);
+    --jfgl-control-top: var(--jfgl-glass-quiet-top);
+    --jfgl-control-shadow:
+        inset 0 1px 0 var(--jfgl-control-top),
+        inset 0 0 0 1px var(--jfgl-control-rim),
+        0 0 0 1px var(--jfgl-active-edge, var(--jfgl-control-edge)),
+        0 0 0 2px var(--jfgl-focus-outer),
+        var(--jfgl-glass-shadow);
+    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
+    box-shadow: var(--jfgl-control-shadow);
+    color: var(--jfgl-text);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:enabled {
+    border-radius: var(--jfgl-radius-card);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled {
+    border-radius: var(--jfgl-radius-pill);
+}
+
+.dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
+    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
+    border-radius: var(--jfgl-radius-panel);
+    box-shadow:
+        inset 0 1px 0 var(--jfgl-glass-quiet-top),
+        inset 0 0 0 1px var(--jfgl-glass-quiet-rim),
+        var(--jfgl-glass-shadow);
+    color: var(--jfgl-text);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+}
+
+@media (hover: hover) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.show-focus:focus) {
+        --jfgl-active-edge: var(--jfgl-accent);
+        color: var(--jfgl-accent);
+    }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled,
+    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled,
+    .dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
+        --jfgl-active-fill: var(--jfgl-glass-quiet-fill);
+        --jfgl-active-filter: var(--jfgl-glass-quiet-filter);
+    }
+
+    /* Use the loaded local or shared artwork state exposed by the classic view. */
+    .itemDetailPage:has(> .itemBackdrop[style*="background-image"]) .mainDetailButtons > button.detailButton:enabled,
+    html:has(.backdropImage.displayingBackdropImage) .itemDetailPage .mainDetailButtons > button.detailButton:enabled {
+        --jfgl-active-fill: var(--jfgl-glass-art-fill);
+        --jfgl-active-filter: var(--jfgl-glass-art-filter);
+        --jfgl-control-rim: var(--jfgl-glass-art-rim);
+        --jfgl-control-top: var(--jfgl-glass-art-top);
+    }
+}
+
+/*
+ * For a CSS-only low-effects choice, append this rule after the bundle:
+ * :root {
+ *     --jfgl-solid-fill: var(--jfgl-surface);
+ *     --jfgl-filter-override: none;
+ * }
+ */
+html[data-jfgl-effects="low"] {
+    --jfgl-solid-fill: var(--jfgl-surface);
+    --jfgl-filter-override: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --jfgl-solid-fill: var(--jfgl-surface);
+        --jfgl-filter-override: none;
+    }
+}
+
+@media (forced-colors: active) {
+    :root {
+        --jfgl-solid-fill: Canvas;
+        --jfgl-filter-override: none;
+        --jfgl-focus: Highlight;
+    }
+
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(:focus) {
+        /* The stock emby-button rule also suppresses non-focus outlines. */
+        outline: 1px solid ButtonText !important;
+    }
+}
+
+/* 10-shell.css */
+/* Classic header decoration follows the stock rows and Headroom transform. */
+.skinHeader.skinHeader-withBackground {
+    background: transparent;
+    color: var(--jfgl-text);
+}
+
+.skinHeader.skinHeader-withBackground::before {
+    content: "";
+    position: absolute;
+    inset: var(--jfgl-header-inset-top, 0px) var(--jfgl-header-inset-side, 0px) 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--jfgl-solid-fill, var(--jfgl-header-fill, var(--jfgl-surface)));
+    border-radius: var(--jfgl-header-radius, 0);
+    box-shadow:
+        inset 0 1px 0 var(--jfgl-header-top, var(--jfgl-glass-quiet-top)),
+        inset 0 0 0 1px var(--jfgl-header-rim, var(--jfgl-glass-quiet-rim)),
+        var(--jfgl-glass-shadow);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .skinHeader.skinHeader-withBackground {
+        --jfgl-header-fill: var(--jfgl-glass-quiet-fill);
+        --jfgl-header-filter: var(--jfgl-glass-quiet-filter);
+    }
+
+    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
+        .backdropImage.displayingBackdropImage,
+        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
+    ) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-fill: var(--jfgl-glass-art-fill);
+        --jfgl-header-filter: var(--jfgl-glass-art-filter);
+        --jfgl-header-top: var(--jfgl-glass-art-top);
+        --jfgl-header-rim: var(--jfgl-glass-art-rim);
+    }
+}
+
+@media (min-width: 60em) and (min-height: 32em) {
+    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
+        .backdropImage.displayingBackdropImage,
+        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
+    ) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-inset-side: clamp(0.75rem, 4.45vw, 4rem);
+        --jfgl-header-inset-top: 0.25rem;
+        --jfgl-header-radius: var(--jfgl-radius-panel);
+        padding-left: max(env(safe-area-inset-left), calc(var(--jfgl-header-inset-side) + 0.5em));
+        padding-right: max(env(safe-area-inset-right), calc(var(--jfgl-header-inset-side) + 0.5em));
+    }
+}
+
+.mainDrawer {
+    background-color: var(--jfgl-surface);
+    color: var(--jfgl-text);
+}
+
+.skinHeader .emby-tab-button:enabled {
+    color: var(--jfgl-muted);
+}
+
+.skinHeader .emby-tab-button-active:enabled,
+.skinHeader .emby-tab-button:enabled:hover {
+    color: var(--jfgl-text);
+}
+
+.skinHeader .emby-tab-button-active,
+.mainDrawer .navMenuOption-selected .navMenuOptionText {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
+}
+
+.skinHeader .headerButton:focus,
+.skinHeader .emby-tab-button:focus,
+.mainDrawer .navMenuOption:focus {
+    /* Stock button styles suppress their outlines with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
+    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
+}
+
+@media (pointer: coarse) {
+    html.layout-mobile .skinHeader.skinHeader-withBackground .headerTop {
+        padding-block: 0.25em;
+    }
+
+    html.layout-mobile .skinHeader button.headerButton,
+    html.layout-mobile .skinHeader .emby-tab-button,
+    html.layout-mobile .mainDrawer .navMenuOption {
+        box-sizing: border-box;
+        min-block-size: 44px;
+        min-inline-size: 44px;
+    }
+
+    html.layout-mobile .skinHeader button.headerButton {
+        justify-content: center;
+        margin-inline: 0;
+    }
+
+    html.layout-mobile .skinHeader .headerLeft {
+        min-inline-size: min(88px, 100%);
+    }
+
+    html.layout-mobile .skinHeader .headerRight {
+        min-inline-size: 0;
+        justify-content: flex-start;
+        justify-content: safe flex-end;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    html.layout-mobile .skinHeader .headerRight::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skinHeader.headroom,
+    .skinHeader .headerButton,
+    .skinHeader .emby-tab-button {
+        transition-duration: var(--jfgl-motion-control);
+    }
+}
+
+@media (forced-colors: active) {
+    .skinHeader.skinHeader-withBackground::before {
+        border-block-end: 1px solid CanvasText;
+    }
+}
+
+/* 11-access.css */
+/* Neutral pre-authentication surfaces. The server must disable its splash
+   separately to prevent the browser requesting the splash image. */
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) {
+    background-color: var(--jfgl-bg);
+}
+
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backdropContainer {
+    visibility: hidden;
+}
+
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backgroundContainer {
+    background: var(--jfgl-bg);
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide) {
+    background-color: var(--jfgl-bg);
+    background-image: radial-gradient(ellipse at 50% 0%, var(--jfgl-surface), transparent 72%);
+    color: var(--jfgl-text);
+    scroll-padding-block: max(1rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
+}
+
+#loginPage .manualLoginForm,
+#forgotPasswordPage .forgotPasswordForm,
+.forgotPasswordPinPage .forgotPasswordPinForm {
+    max-width: 28rem;
+    width: 100%;
+    margin-inline: auto;
+    box-sizing: border-box;
+    padding: clamp(0.75rem, 3vw, 1.5rem);
+    border-radius: var(--jfgl-radius-panel);
+    background: var(--jfgl-surface);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), inset 0 0 0 1px var(--jfgl-glass-quiet-rim), var(--jfgl-glass-shadow);
+    color: var(--jfgl-text);
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
+    color: var(--jfgl-text);
+    background-color: var(--jfgl-bg);
+    box-shadow: inset 0 0 0 1px var(--jfgl-control-edge);
+    border-radius: var(--jfgl-radius-card);
+    scroll-margin-block: 5rem;
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
+    /* Stock emby buttons suppress outlines with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
+}
+
+/* The native manual and alternate sign-in actions live in separate containers. */
+#loginPage .readOnlyContent {
+    max-inline-size: 28rem;
+}
+
+#loginPage .loginDisclaimer,
+#loginPage h1,
+#forgotPasswordPage h1 {
+    overflow-wrap: anywhere;
+}
+
+#loginPage .loginDisclaimer {
+    color: var(--jfgl-muted);
+    line-height: 1.5;
+}
+
+:is(#loginPage, #forgotPasswordPage, .forgotPasswordPinPage) button.raised.block:enabled {
+    border-radius: var(--jfgl-radius-pill);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-block-size: 2.75rem;
+}
+
+#loginPage .manualLoginForm button.button-submit:enabled {
+    background-color: var(--jfgl-text);
+    color: var(--jfgl-bg);
+    font-weight: 650;
+}
+
+#loginPage .manualLoginForm button.button-submit:enabled:is(:hover, :focus) {
+    background-color: var(--jfgl-accent);
+}
+
+/* Retain native user avatars and actions without adding media information. */
+#loginPage #divUsers .card .cardBox,
+#selectServerPage .servers .card .cardBox {
+    border-radius: var(--jfgl-radius-card);
+}
+
+#loginPage #divUsers .cardText,
+#selectServerPage .servers .cardText {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#quickConnectPreferencesPage .quickConnectError,
+#forgotPasswordPage .fieldDescription {
+    overflow-wrap: anywhere;
+}
+
+#quickConnectAlert,
+html:has(#loginPage.page:not(.hide)) .toast {
+    color: var(--jfgl-text);
+    background-color: var(--jfgl-surface);
+}
+
+@media (pointer: coarse), (max-width: 40em) {
+    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, select, input:not([type="checkbox"])) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    #loginPage .checkboxContainer {
+        min-block-size: 44px;
+    }
+
+    #loginPage .manualLoginForm {
+        padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
+    #loginPage .manualLoginForm input,
+    #forgotPasswordPage .forgotPasswordForm input,
+    .forgotPasswordPinPage .forgotPasswordPinForm input {
+        font-size: max(1rem, 16px);
+    }
+}
+
+@media (forced-colors: active) {
+    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
+        /* Match the override of the stock outline reset in forced colours. */
+        outline-color: Highlight !important;
+    }
+}
+
+/* 12-controls.css */
+/* Classic shared controls. Leave native layout, visibility and state colours in place. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
+    font-family: var(--jfgl-font);
+    border-radius: var(--jfgl-radius-card);
+    background-color: var(--jfgl-surface);
+}
+
+/* Stock emby inputs, selects and buttons suppress outlines with !important.
+   Restore the focus indicator for keyboard and directional navigation. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
+:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
+}
+
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) button[is="emby-button"]:enabled {
+    border-radius: var(--jfgl-radius-card);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-rim);
+}
+
+:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem {
+    border-radius: var(--jfgl-radius-card);
+}
+
+/* Preserve native dialog positioning and scrolling, including fixed-size sheets. */
+:where(body:not(.dashboardDocument)) .dialogContainer > .dialog.actionSheet.opened {
+    background-color: var(--jfgl-surface);
+    border-radius: var(--jfgl-radius-panel);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
+}
+
+:where(body:not(.dashboardDocument)) .toastContainer .toast {
+    background-color: var(--jfgl-surface);
+    color: var(--jfgl-text);
+    border-radius: var(--jfgl-radius-card);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
+}
+
+/* Keep error colours supplied by Jellyfin and expose invalid fields by shape. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input, select)[aria-invalid="true"] {
+    border-style: dashed;
+    border-width: 2px;
+}
+
+/* Decorate the loading surface without changing spinner visibility or animation. */
+:where(body:not(.dashboardDocument)) .docspinner.mdl-spinner {
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px var(--jfgl-surface), 0 0 0 9px var(--jfgl-control-edge);
+    background-color: var(--jfgl-surface);
+}
+
+@media (pointer: coarse) {
+    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(button[is="emby-button"], input[is="emby-input"], select[is="emby-select"]):enabled,
+    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* Override the authored focus colour with the system highlight in forced colours. */
+@media (forced-colors: active) {
+    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
+    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
+        outline-color: Highlight !important;
+    }
+}
+
+/* 20-home.css */
+/* The feature and the native Home shelves can share this inset. */
+#indexPage.homePage #homeTab {
+    --jfgl-home-gutter: max(
+        var(--jfgl-space-gutter),
+        env(safe-area-inset-left, 0px),
+        env(safe-area-inset-right, 0px)
+    );
+    --jfgl-home-card-gap: 1rem;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection:has(> :is(.sectionTitle-cards, .sectionTitleContainer-cards)) {
+    margin-block-end: var(--jfgl-space-shelf);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) {
+    margin-block: 0;
+    padding-block: 0 0.375rem;
+    padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) .sectionTitle,
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitle-cards {
+    color: var(--jfgl-text);
+    font-size: var(--jfgl-type-heading);
+    line-height: 1.2;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitleContainer-cards .sectionTitleTextButton {
+    padding-inline-start: 0;
+}
+
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-card-gap: 0.75rem;
+    }
+}
+
+/* 21-shelves.css */
+/* Match the heading inset at the native scroll frame or wrapping grid. */
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is([is="emby-scroller"], .itemsContainer.vertical-wrap) {
+    padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] {
+    scroll-padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer > .card > .cardBox {
+    margin-inline: 0 var(--jfgl-home-card-gap);
+}
+
+/* Jellyfin already supplies a 16:9 padder for these video cards. Both
+   playback shelves share this monitor; their identities and order stay native. */
+html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] > .itemsContainer.scrollSlider[data-monitor="videoplayback,markplayed"] > .overflowBackdropCard {
+    inline-size: calc((100vw - var(--jfgl-home-gutter) - var(--jfgl-home-gutter)) / var(--jfgl-home-video-span, 4.25));
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card :is(.cardText, .cardText > .textActionButton) {
+    /* Stock centered card labels use !important, including the title action. */
+    text-align: start !important;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-secondary {
+    color: var(--jfgl-muted);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-first {
+    color: var(--jfgl-text);
+    font-weight: 600;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBar {
+    background-color: var(--jfgl-bg);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBarForeground:not(.itemProgressBarForeground-recording) {
+    background-color: var(--jfgl-accent);
+}
+
+/* Keep focus visible inside painted card bounds and the native scroll frame. */
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is(.card:focus-visible .cardContent, .cardContent:focus-visible) {
+    /* The stock card content explicitly clears its outline with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
+    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
+}
+
+@media (max-width: 68em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 3.25;
+    }
+}
+
+@media (max-width: 50em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 2.25;
+    }
+}
+
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 1.24;
+    }
+}
+</style>
+<style>
+/* Original artwork for the synthetic home fixture. */
+.cardImageContainer[data-art] {
+    isolation: isolate;
+    overflow: hidden;
+    pointer-events: none;
+}
+.cardImageContainer[data-art]::before,
+.cardImageContainer[data-art]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* Copper Horizon */
+.cardImageContainer[data-art="0"] {
+    background:
+        radial-gradient(circle at 64% 44%, #fff1c4 0 11%, #fbbb75 11.5% 12%, transparent 12.5%),
+        radial-gradient(ellipse at 62% 64%, #e47954, transparent 59%),
+        linear-gradient(165deg, #3f294c, #a14c5a 56%, #f9a464);
+}
+.cardImageContainer[data-art="0"]::before {
+    background: linear-gradient(157deg, #fd9b68, #9e4a55 65%, #512d49);
+    clip-path: polygon(0 73%, 15% 61%, 25% 66%, 43% 43%, 61% 62%, 67% 57%, 86% 72%, 100% 60%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="0"]::after {
+    background: linear-gradient(139deg, #803d50 10%, #281b36 65%, #1c1528);
+    clip-path: polygon(0 68%, 21% 82%, 35% 77%, 51% 91%, 64% 82%, 76% 78%, 87% 83%, 100% 71%, 100% 100%, 0 100%);
+}
+
+/* The Glass Orchard */
+.cardImageContainer[data-art="1"] {
+    background:
+        radial-gradient(ellipse at 69% 34%, #d2ebc0, #77a998 21%, transparent 58%),
+        linear-gradient(145deg, #34564e, #1a3b3a 60%, #132527);
+}
+.cardImageContainer[data-art="1"]::before {
+    background:
+        repeating-linear-gradient(140deg, transparent 0 12%, #edffce40 12.5% 13%, transparent 14% 18%),
+        linear-gradient(100deg, #426e65, #a9d5b1 64%, #326f64);
+    clip-path: polygon(5% 76%, 19% 38%, 25% 47%, 32% 67%, 40% 48%, 51% 77%, 64% 22%, 71% 16%, 84% 69%, 92% 48%, 100% 76%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="1"]::after {
+    background: linear-gradient(170deg, #a1c9a4, #234949 58%, #142827);
+    clip-path: polygon(0 83%, 19% 76%, 33% 87%, 50% 79%, 63% 89%, 79% 74%, 100% 81%, 100% 100%, 0 100%);
+}
+
+/* Northern Signals */
+.cardImageContainer[data-art="2"] {
+    background:
+        radial-gradient(ellipse at 81% 22%, #d9e8ff 0 1%, transparent 1.5%),
+        radial-gradient(ellipse at 24% 31%, #54c9bd90, transparent 38%),
+        linear-gradient(178deg, #111634, #1e3658 73%, #52839d);
+}
+.cardImageContainer[data-art="2"]::before {
+    background: linear-gradient(153deg, transparent 28%, #60e9c8a0 48%, #a7ffe4 54%, #5be1b132 63%, transparent 68%);
+    clip-path: polygon(0 17%, 20% 39%, 40% 37%, 67% 10%, 100% 13%, 100% 21%, 68% 21%, 42% 57%, 19% 61%, 0 45%);
+}
+.cardImageContainer[data-art="2"]::after {
+    background: linear-gradient(155deg, #6d99be, #263b5a 53%, #10192f);
+    clip-path: polygon(0 77%, 19% 66%, 21% 62%, 34% 76%, 49% 66%, 62% 72%, 79% 50%, 92% 64%, 100% 67%, 100% 100%, 0 100%);
+}
+
+/* Paper Satellites */
+.cardImageContainer[data-art="3"] {
+    background:
+        radial-gradient(circle at 34% 35%, #fff1d1 0 9%, #d59aad 9.5% 13%, #a65f86 13.5% 14%, transparent 14.5%),
+        radial-gradient(circle at 76% 17%, #ffc8b3 0 2%, transparent 2.5%),
+        linear-gradient(135deg, #301c52, #71436e 63%, #d67d89);
+}
+.cardImageContainer[data-art="3"]::before {
+    background: linear-gradient(113deg, #784875 14%, #f6bbad 47%, #a36391 53%, #f7d59e);
+    clip-path: polygon(7% 69%, 48% 61%, 74% 29%, 65% 57%, 95% 63%, 49% 73%, 23% 87%, 33% 73%);
+}
+.cardImageContainer[data-art="3"]::after {
+    background: linear-gradient(105deg, #d68a99, #fff2d6 44%, #bd7599 46%, #a7648b);
+    clip-path: polygon(48% 61%, 74% 29%, 58% 63%, 95% 63%, 49% 73%);
+}
+
+/* Amber Coast */
+.cardImageContainer[data-art="4"] {
+    background:
+        radial-gradient(circle at 73% 38%, #fff2a9 0 12%, transparent 12.5%),
+        linear-gradient(178deg, #ad5855, #e38c62 49%, #ffd091 53%, #856b64 54%, #40383d);
+}
+.cardImageContainer[data-art="4"]::before {
+    background:
+        repeating-linear-gradient(177deg, transparent 0 10%, #f8bc8280 11% 12%, transparent 13% 15%),
+        linear-gradient(168deg, #ac7a69, #5b5261 63%, #242d40);
+    clip-path: polygon(0 61%, 30% 64%, 61% 57%, 100% 55%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="4"]::after {
+    background: linear-gradient(145deg, #634459, #251f37);
+    clip-path: polygon(0 56%, 13% 59%, 23% 66%, 37% 68%, 31% 74%, 50% 81%, 62% 83%, 71% 91%, 100% 100%, 0 100%);
+}
+
+/* Quiet Meridian */
+.cardImageContainer[data-art="5"] {
+    background:
+        radial-gradient(ellipse at 52% 62%, #a6bdd1 0%, #647b9b 21%, transparent 58%),
+        linear-gradient(145deg, #17263c, #384865 66%, #768ca9);
+}
+.cardImageContainer[data-art="5"]::before {
+    background: linear-gradient(158deg, #537890, #293d56);
+    clip-path: polygon(0 60%, 8% 60%, 8% 55%, 13% 55%, 13% 65%, 28% 65%, 28% 50%, 37% 50%, 37% 72%, 49% 72%, 49% 56%, 52% 56%, 52% 35%, 54% 35%, 54% 56%, 59% 56%, 59% 63%, 70% 63%, 70% 51%, 83% 51%, 83% 62%, 92% 62%, 92% 56%, 100% 56%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="5"]::after {
+    background: repeating-linear-gradient(90deg, #dfbc87 0 1%, transparent 1% 4%), #15243a;
+    clip-path: polygon(0 82%, 24% 82%, 24% 78%, 39% 78%, 39% 85%, 64% 85%, 64% 78%, 74% 78%, 74% 81%, 100% 81%, 100% 89%, 0 89%);
+}
+
+/* Silver Tides */
+.cardImageContainer[data-art="6"] {
+    background:
+        radial-gradient(circle at 29% 46%, #e5f2eb 0 14%, #d4efe93b 14.5% 19%, transparent 19.5%),
+        linear-gradient(159deg, #103449, #32677a 65%, #678a90);
+}
+.cardImageContainer[data-art="6"]::before,
+.cardImageContainer[data-art="6"]::after {
+    inset: 64% -18% -25%;
+    border-radius: 58% 48% 0 0;
+    transform: rotate(-12deg);
+    background: linear-gradient(165deg, #e4f5ec 3%, #76b5b8 15%, #235c73 46%, #152f48);
+}
+.cardImageContainer[data-art="6"]::after {
+    inset: 77% -10% -38%;
+    transform: rotate(9deg);
+    background: linear-gradient(170deg, #b6dfd8, #4e8c9c 14%, #173c54 45%);
+}
+
+/* Velvet Canyon */
+.cardImageContainer[data-art="7"] {
+    background: radial-gradient(ellipse at 48% 14%, #fcecba, #f69875 28%, #b75365 53%, #66334f 70%);
+}
+.cardImageContainer[data-art="7"]::before,
+.cardImageContainer[data-art="7"]::after {
+    background: repeating-linear-gradient(154deg, #28142742 0 6%, transparent 7% 10%), linear-gradient(110deg, #421d40, #b45c63);
+    clip-path: polygon(0 0, 31% 0, 44% 15%, 36% 33%, 47% 53%, 40% 65%, 59% 92%, 56% 100%, 0 100%);
+}
+.cardImageContainer[data-art="7"]::after {
+    background: repeating-linear-gradient(24deg, #29172460 0 7%, transparent 8% 13%), linear-gradient(119deg, #d17a67, #7e3d58 60%, #38203e);
+    clip-path: polygon(72% 0, 100% 0, 100% 100%, 35% 100%, 55% 83%, 57% 68%, 65% 56%, 60% 40%, 71% 24%);
+}
+</style>
+</head>
+<body class="fixture-shell">
+<section class="fixture-panel" aria-labelledby="fixture-title">
+    <div id="tools" class="fixture-tools">
+        <h1 id="fixture-title">Home preview</h1>
+        <label>Viewport
+            <select id="size">
+                <option value="auto" selected>Fit window</option>
+                <option value="1366x768">Desktop · 1366 × 768</option>
+                <option value="1440x900">Large desktop · 1440 × 900</option>
+                <option value="1024x500">Short desktop · 1024 × 500</option>
+                <option value="390x844">Phone · 390 × 844</option>
+            </select>
+        </label>
+        <label>Titles
+            <select id="count">
+                <option value="0">Zero</option>
+                <option value="1">One</option>
+                <option value="8" selected>Many</option>
+            </select>
+        </label>
+        <label>Shelves
+            <select id="shelves">
+                <option value="both">Both</option>
+                <option value="resume">Continue only</option>
+                <option value="nextup">Next only</option>
+                <option value="none">Neither</option>
+            </select>
+        </label>
+        <label class="fixture-switch"><input id="styled" type="checkbox" checked> Theme</label>
+        <label class="fixture-switch"><input id="rtl" type="checkbox"> RTL</label>
+        <label class="fixture-switch"><input id="banner" type="checkbox"> Test banner</label>
+        <button id="check" type="button">Check layout</button>
+    </div>
+    <details class="fixture-results">
+        <summary>Layout checks · Synthetic titles and artwork</summary>
+        <small>This demo uses simplified Jellyfin markup. The optional banner tests spacing only.</small>
+        <output id="results" aria-live="polite">Run a layout check to see the results.</output>
+    </details>
+</section>
+<div class="fixture-viewport"><iframe id="preview" title="Jellyfin Home viewport"></iframe></div>
+<template id="scene">
+    <header class="skinHeader skinHeader-withBackground">
+        <div class="headerTop">
+            <div class="headerLeft">
+                <button type="button" class="emby-button headerButton mainDrawerButton" aria-label="Choose preview shelves"><span class="headerIcon" aria-hidden="true"></span></button>
+                <span class="pageTitle">Home</span>
+            </div>
+            <div class="headerRight">
+                <button type="button" class="emby-button headerButton headerSearchButton" aria-label="Search"><span class="headerIcon" aria-hidden="true"></span></button>
+            </div>
+        </div>
+    </header>
+    <main id="indexPage" class="page homePage">
+        <div id="homeTab" class="tabContent pageTabContent">
+            <div class="sections homeSectionsContainer"></div>
+        </div>
+    </main>
+</template>
+<script>
+// Synthetic home fixture. No network requests or account data.
+const $ = id => document.getElementById(id);
+let frame;
+let surface;
+const names = ['Copper Horizon', 'The Glass Orchard', 'Northern Signals', 'Paper Satellites',
+    'Amber Coast', 'Quiet Meridian', 'Silver Tides', 'Velvet Canyon'];
+const titles = {resume: 'Continue Watching', nextup: 'Next Up', latest: 'Latest Media'};
+const episodes = ['Last Light', 'The Clearing', 'Between Stations', 'The Orbit',
+    'Low Water', 'Four Degrees', 'Along the Pier', 'The Crossing'];
+const genres = ['Adventure', 'Mystery', 'Drama', 'Science fiction', 'Travel', 'Thriller', 'Documentary', 'Western'];
+// A pure model lets the fixture exercise all shelf combinations without a server.
+function makeScenario(mode, count, banner) {
+    const enabled = {resume: mode === 'both' || mode === 'resume', nextup: mode === 'both' || mode === 'nextup', latest: true};
+    const rows = Object.keys(enabled).map(key => {
+        const items = Array.from({length: enabled[key] ? count : 0}, (_, index) => {
+            const artIndex = (index + {resume: 0, nextup: 5, latest: 2}[key]) % names.length;
+            const episode = 'S' + (1 + index % 3) + ' E' + (index + 2) + ' · ' + episodes[artIndex];
+            const detail = key === 'latest' ? (2026 - index) + ' · ' + genres[artIndex]
+                : key === 'nextup' || index % 2 ? episode : (78 - index * 6) + ' min left';
+            return {title: names[artIndex], detail, artIndex, progress: key === 'resume' ? 24 + index * 8 : null};
+        });
+        return {key, items};
+    });
+    return {rows, showBanner: banner && count > 0};
+}
+
+function card(key, {title, detail, progress, artIndex}) {
+    const root = document.createElement('div');
+    root.className = 'card card-hoverable ' + (key === 'latest' ? 'overflowPortraitCard' : 'overflowBackdropCard');
+    root.innerHTML = `<div class="cardBox visualCardBox cardBox-bottompadded">
+      <div class="cardScalable"><div class="cardPadder"></div><div class="cardImageContainer coveredImage"></div>
+      <button type="button" class="cardOverlayContainer itemAction cardContent" data-action="link"></button>
+      ${progress ? '<div class="itemProgressBar"><div class="itemProgressBarForeground"></div></div>' : ''}</div>
+      <div class="cardFooter"><div class="cardText cardText-first"></div><div class="cardText cardText-secondary"></div></div>
+      </div>`;
+    root.querySelector('.cardImageContainer').dataset.art = String(artIndex % 8);
+    root.querySelector('button').setAttribute('aria-label', title + ', ' + detail);
+    root.querySelector('button').onclick = () => showInfo(title, detail);
+    root.querySelector('.cardText').textContent = title;
+    root.querySelector('.cardText-secondary').textContent = detail;
+    if (progress) root.querySelector('.itemProgressBarForeground').style.width = progress + '%';
+    return root;
+}
+function showInfo(title, text) {
+    const panel = surface.createElement('dialog');
+    const heading = surface.createElement('h2');
+    heading.textContent = title;
+    const p = surface.createElement('p');
+    p.textContent = text;
+    const close = surface.createElement('button');
+    close.textContent = 'Close';
+    close.onclick = () => panel.close();
+    panel.addEventListener('close', () => panel.remove(), {once: true});
+    panel.append(heading, p, close);
+    surface.body.append(panel);
+    panel.showModal();
+}
+function render() {
+    if (!surface) return;
+    $('results').textContent = 'Select Check layout to test the current view.';
+    surface.defaultView.scrollTo(0, 0);
+    const sections = surface.querySelector('#homeTab .homeSectionsContainer');
+    sections.replaceChildren();
+    const count = Number($('count').value);
+    const mode = $('shelves').value;
+    surface.querySelector('#sampleBanner')?.remove();
+    const {rows, showBanner} = makeScenario(mode, count, $('banner').checked);
+    if (showBanner) {
+        const banner = surface.createElement('section');
+        banner.id = 'sampleBanner';
+        banner.innerHTML = '<div class="cardImageContainer" data-art="2"></div><div class="sampleCopy"><small>Sample feature</small><h1>Northern Signals</h1></div>';
+        sections.before(banner);
+    }
+    for (const [rowIndex, {key, items}] of rows.entries()) {
+        const section = document.createElement('div');
+        const wrapper = key === 'latest' ? document.createElement('div') : sections;
+        if (key === 'latest') { wrapper.className = 'section' + rowIndex; sections.append(wrapper); }
+        section.className = 'verticalSection';
+        if (key === 'resume') section.innerHTML = '<h2 class="sectionTitle sectionTitle-cards padded-left"></h2>';
+        else section.innerHTML = '<div class="sectionTitleContainer sectionTitleContainer-cards padded-left"><a class="more sectionTitleTextButton"><h2 class="sectionTitle sectionTitle-cards"></h2></a></div>';
+        section.querySelector('h2').textContent = titles[key];
+        const scroller = document.createElement('div');
+        scroller.setAttribute('is', 'emby-scroller');
+        const row = document.createElement('div');
+        row.className = 'itemsContainer scrollSlider focuscontainer-x';
+        row.setAttribute('is', 'emby-itemscontainer');
+        if (key !== 'latest') row.dataset.monitor = 'videoplayback,markplayed';
+        for (const item of items) row.append(card(key, item));
+        scroller.append(row);
+        section.append(scroller);
+        if (!items.length) section.classList.add('hide');
+        wrapper.append(section);
+    }
+    if (!count) {
+        const empty = document.createElement('p');
+        empty.textContent = 'No titles available in this sample.';
+        sections.append(empty);
+    }
+    const [width, height] = $('size').value === 'auto' ?
+        [frame.parentElement.clientWidth, Math.max(420, innerHeight - frame.parentElement.offsetTop - 2)] :
+        $('size').value.split('x');
+    $('preview').style.width = width + 'px';
+    $('preview').style.height = height + 'px';
+    surface.documentElement.className = Number(width) < 600 ? 'layout-mobile' : 'layout-desktop';
+    surface.documentElement.dir = $('rtl').checked ? 'rtl' : 'ltr';
+    surface.querySelector('#theme').media = $('styled').checked ? 'all' : 'not all';
+}
+
+if (typeof document === 'undefined') {
+    module.exports = {makeScenario};
+} else {
+    for (const id of ['count', 'shelves', 'size', 'styled', 'rtl', 'banner']) $(id).addEventListener('change', render);
+    $('check').onclick = () => {
+        if (!surface) return;
+        render();
+        const checks = [];
+        const check = (name, pass) => checks.push((pass ? 'PASS ' : 'FAIL ') + name);
+        const rows = [...surface.querySelectorAll('.verticalSection:not(.hide) .scrollSlider')];
+        check('Visible row count', rows.length === (Number($('count').value) ? ({both: 3, resume: 2, nextup: 2, none: 1})[$('shelves').value] : 0));
+        check('Rows scroll horizontally', rows.every(row => ['auto', 'scroll'].includes(surface.defaultView.getComputedStyle(row).overflowX)));
+        const buttons = [...surface.querySelectorAll('.verticalSection:not(.hide) .cardOverlayContainer')];
+        if (buttons.length) {
+            const direction = $('rtl').checked ? 'right' : 'left';
+            const art = rows.map(row => row.querySelector('.cardImageContainer').getBoundingClientRect());
+            check('First artwork is in view', art[0].top >= 0 && art[0].bottom <= surface.documentElement.clientHeight + 1);
+            if ($('styled').checked) {
+                const headingEdges = rows.map(row => {
+                    const title = row.closest('.verticalSection').querySelector('h2');
+                    const range = surface.createRange();
+                    range.selectNodeContents(title);
+                    return range.getBoundingClientRect()[direction];
+                });
+                check('Headings align with artwork', art.every((rect,i) => Math.abs(rect[direction] - headingEdges[i]) <= 2));
+                const banner = surface.querySelector('.sampleCopy');
+                if (banner) check('Feature aligns with artwork', Math.abs(banner.getBoundingClientRect()[direction] - art[0][direction]) <= 2);
+            }
+            check('Visual order follows document order', art.every((rect, i) => !i || rect.top > art[i-1].top));
+            check('No page-wide overflow', surface.documentElement.scrollWidth <= surface.documentElement.clientWidth + 1);
+            buttons[0].focus({ preventScroll: true });
+            check('First card accepts focus', surface.activeElement === buttons[0]);
+            check('Cards preserve natural tab order', buttons.every(button => button.tabIndex === 0 && !button.disabled));
+        }
+        check('Progress remains attached to resume cards', surface.querySelectorAll('.itemProgressBar').length === (['both', 'resume'].includes($('shelves').value) ? Number($('count').value) : 0));
+        $('results').textContent = checks.join(' · ');
+        const report = $('results').closest('details');
+        if (report) report.open = true;
+    };
+    frame = $('preview');
+    frame.addEventListener('load', () => {
+        surface = frame.contentDocument;
+        surface.querySelector('.mainDrawerButton').onclick = () => $('shelves').focus();
+        surface.querySelector('.headerSearchButton').onclick = () => {
+            const dialog = surface.createElement('dialog');
+            const input = surface.createElement('input');
+            input.type = 'search';
+            input.placeholder = 'Search sample titles';
+            input.setAttribute('aria-label', input.placeholder);
+            const list = surface.createElement('div');
+            const update = () => {
+                list.replaceChildren();
+                for (const title of names.filter(name => name.toLowerCase().includes(input.value.toLowerCase()))) {
+                    const entry = surface.createElement('p');
+                    entry.textContent = title;
+                    list.append(entry);
+                }
+                if (!list.children.length) list.textContent = 'No results';
+            };
+            input.oninput = update;
+            const close = surface.createElement('button');
+            close.textContent = 'Close';
+            close.onclick = () => dialog.close();
+            dialog.onclose = () => dialog.remove();
+            dialog.append(input, list, close);
+            surface.body.append(dialog);
+            update();
+            dialog.showModal();
+        };
+        render();
+    }, {once: true});
+    window.addEventListener('resize', () => {
+        if ($('size').value === 'auto' && surface) {
+            frame.style.width = frame.parentElement.clientWidth + 'px';
+            frame.style.height = Math.max(420, innerHeight - frame.parentElement.offsetTop - 2) + 'px';
+            surface.documentElement.className = frame.parentElement.clientWidth < 600 ? 'layout-mobile' : 'layout-desktop';
+        }
+    });
+    const styles = [...document.querySelectorAll('head > style, head > link[rel="stylesheet"]')]
+        .map(node => {
+            if (node.tagName === 'STYLE') return node.outerHTML;
+            const copy = node.cloneNode();
+            copy.href = node.href;
+            return copy.outerHTML;
+        }).join('');
+    frame.srcdoc = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">'
+        + styles + '</head><body>' + $('scene').innerHTML + '</body></html>';
+}
+</script>
+</body>
+</html>

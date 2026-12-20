@@ -1,0 +1,11 @@
+/* Native controller owns visibility, transforms and transitionend. Never style video/canvas. */
+#videoOsdPage .videoOsdBottom-maincontrols:not(.hide):not(.videoOsdBottom-hidden) {background:linear-gradient(0deg,#090b10f5 0%,#090b10d9 48%,#090b1000 100%)}
+#videoOsdPage .osdControls .buttons button:not(.hide) {border-radius:var(--jfgl-radius-pill);background-color:#161b237d;box-shadow:inset 0 0 0 1px #ffffff17}
+#videoOsdPage .osdControls .buttons .btnPause:not(.hide) {background-color:#f6f8fc;color:#090b10}
+#videoOsdPage .osdTitle {font-family:var(--jfgl-font);font-weight:650;text-shadow:0 1px 6px #000}
+#videoOsdPage .osdTextContainer {font-variant-numeric:tabular-nums}
+#videoOsdPage :is(button,input[type=range]):focus-visible,.osdHeader button:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+#videoOsdPage .videoOsdBottom-hidden {pointer-events:none}
+.osdHeader {--jfgl-header-fill:rgba(9,11,16,.88);--jfgl-header-filter:none;--jfgl-header-inset-side:0px;--jfgl-header-inset-top:0px;--jfgl-header-radius:0}
+@media(forced-colors:active){#videoOsdPage :is(button,input[type=range]):focus-visible,.osdHeader button:focus-visible{outline-color:Highlight!important}}
+html:not(.layout-tv) body:not(.dashboardDocument) .skinHeader.skinHeader-withBackground.osdHeader::before {inset:0;border-radius:0;background-color:#090b10d9;backdrop-filter:none;-webkit-backdrop-filter:none}

@@ -1,0 +1,20 @@
+/* Preserve native card geometry, progress and existing actions. */
+.card:is([data-type="Movie"],[data-type="Series"]) .cardImageContainer { border-radius: var(--jfgl-radius-card); }
+.card:is([data-type="Movie"],[data-type="Series"]):focus-within .cardImageContainer { box-shadow: 0 0 0 2px var(--jfgl-bg), 0 0 0 5px var(--jfgl-focus); }
+.cardScalable:has(> .jfgl-preview-trigger) { position: relative; }
+.jfgl-preview-trigger { position:absolute; inset-block-start:.35rem; inset-inline-start:.35rem; z-index:4; opacity:0; font-size:.75rem; padding:.35rem .6rem; min-block-size:44px; }
+.card:hover .jfgl-preview-trigger,.card:focus-within .jfgl-preview-trigger,.jfgl-preview-trigger:focus { opacity:1; }
+@media (hover:none),(pointer:coarse) { .jfgl-preview-trigger { opacity:1; } }
+.jfgl-card-preview { position:fixed; z-index:10000; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; border:1px solid var(--jfgl-control-edge); border-radius:var(--jfgl-radius-panel); background:var(--jfgl-surface); color:var(--jfgl-text); box-shadow:0 16px 56px rgba(0,0,0,.65); animation:jfgl-card-in var(--jfgl-motion-expand) ease-out; }
+@keyframes jfgl-card-in { from { opacity:0; transform:scale(.98); } to { opacity:1;transform:none; } }
+.jfgl-preview-art { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+.jfgl-preview-close { position:absolute; inset-block-start:.5rem;inset-inline-end:.5rem;z-index:1; }
+.jfgl-preview-info { padding:1rem; background-image:linear-gradient(0deg,var(--jfgl-wash,transparent),transparent); }
+.jfgl-preview-title { font-size:1.25rem; line-height:1.2; overflow-wrap:anywhere; margin:0 0 .5rem; }
+.jfgl-preview-facts { color:var(--jfgl-muted); font-size:var(--jfgl-type-meta);margin:.4rem 0; }
+.jfgl-preview-overview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;line-height:1.5; }
+.jfgl-preview-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+.jfgl-preview-actions .jfgl-button { font-size:.85rem;padding:.5rem .8rem; }
+.jfgl-card-preview:not(:has(.jfgl-preview-art)) .jfgl-preview-close { position:static;margin:.5rem .5rem 0; }
+@media (forced-colors:active) { .jfgl-card-preview {border:2px solid CanvasText;} }
+.jfgl-tv-preview-trigger { position:fixed; z-index:9000; min-block-size:44px; font-size:.85rem; }

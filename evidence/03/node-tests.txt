@@ -1,0 +1,37 @@
+✔ numeric order and reproducible output (220.849193ms)
+✔ missing foundation (53.030853ms)
+✔ duplicate number (53.6486ms)
+✔ bad filename (43.941008ms)
+✔ remote import (47.658612ms)
+✔ escaped import (47.046166ms)
+✔ unclosed block (71.982402ms)
+✔ mismatched delimiter (70.367032ms)
+✔ unclosed comment (53.803691ms)
+✔ unclosed string (58.273952ms)
+Minimum token contrast {
+  text: '8.28',
+  muted: '5.16',
+  focus: '5.92',
+  edge: '4.29',
+  separator: '13.24'
+}
+✔ token contrast on composited art, quiet glass and solid settings (2.930063ms)
+✔ home rules stay scoped and do not change navigation or native visibility (1.748608ms)
+✔ native progress geometry and scroll behavior remain untouched (0.609526ms)
+✔ video sizing uses the native playback monitor and adapts to target widths (0.454164ms)
+✔ local fixture covers empty, single, many and independent shelves (0.383139ms)
+✔ Home fixture preserves row order, progress and episode context across 24 scenarios (1.410676ms)
+✔ shell modules have no remote dependencies or generated class hashes (1.054327ms)
+✔ header decoration cannot intercept input and stacking stays local (0.714352ms)
+✔ active navigation has a non-colour cue and visible focus (0.29673ms)
+✔ visibility and scrolling remain owned by Jellyfin (0.502817ms)
+✔ pre-authentication backdrop is neutral and hidden (0.239345ms)
+✔ fixture references the integrated stylesheet and local script (0.209851ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 802.30035

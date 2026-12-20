@@ -1,0 +1,9 @@
+/* No changes to footer height, seek region, transform or transition completion. */
+.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden) {background-color:#161b23f5;box-shadow:0 -1px 0 #ffffff26,0 -8px 24px #0004;color:var(--jfgl-text)}
+.nowPlayingBar .nowPlayingImage {border-radius:.35rem}
+.nowPlayingBar .nowPlayingBarText {font-family:var(--jfgl-font)}
+.nowPlayingBar .nowPlayingBarCurrentTime {font-variant-numeric:tabular-nums;color:var(--jfgl-muted)}
+.nowPlayingBar .mediaButton {border-radius:var(--jfgl-radius-pill)}
+.nowPlayingBar :is(button,input[type=range]):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+.nowPlayingBar-hidden {pointer-events:none}
+@media(forced-colors:active){.nowPlayingBar :is(button,input[type=range]):focus-visible{outline-color:Highlight!important}}

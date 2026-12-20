@@ -1,0 +1,26 @@
+✔ numeric order and reproducible output (206.800892ms)
+✔ missing foundation (64.60201ms)
+✔ duplicate number (61.529026ms)
+✔ bad filename (64.031023ms)
+✔ remote import (77.226226ms)
+✔ escaped import (60.43396ms)
+✔ unclosed block (52.950485ms)
+✔ mismatched delimiter (56.990326ms)
+✔ unclosed comment (46.963375ms)
+✔ unclosed string (69.81382ms)
+Minimum token contrast {
+  text: '8.28',
+  muted: '5.16',
+  focus: '5.92',
+  edge: '4.29',
+  separator: '13.24'
+}
+✔ token contrast on composited art, quiet glass and solid settings (2.60344ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 870.658033

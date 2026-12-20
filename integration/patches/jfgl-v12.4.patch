@@ -1,0 +1,2060 @@
+diff --git a/webpack.common.js b/webpack.common.js
+--- a/webpack.common.js
++++ b/webpack.common.js
+@@ -38,7 +38,7 @@
+     context: path.resolve(__dirname, 'src'),
+     target: 'browserslist',
+     entry: {
+-        'main.jellyfin': './index.jsx',
++        'main.jellyfin': ['./index.jsx', './jfgl/theme.css'],
+         ...THEMES_BY_ID
+     },
+     resolve: {
+diff --git a/src/apps/legacy/controllers/hometab.js b/src/apps/legacy/controllers/hometab.js
+--- a/src/apps/legacy/controllers/hometab.js
++++ b/src/apps/legacy/controllers/hometab.js
+@@ -1,5 +1,6 @@
+ import * as userSettings from 'scripts/settings/userSettings';
+ import focusManager from 'components/focusManager';
++import { createHome } from '../../../jfgl/home';
+ import homeSections from 'components/homesections/homesections';
+ import { ServerConnections } from 'lib/jellyfin-apiclient';
+ 
+@@ -10,10 +11,12 @@
+         this.view = view;
+         this.params = params;
+         this.apiClient = ServerConnections.currentApiClient();
++        this.jfgl = createHome(view, this.apiClient, ServerConnections);
+         this.sectionsContainer = view.querySelector('.sections');
+         view.querySelector('.sections').addEventListener('settingschange', onHomeScreenSettingsChanged.bind(this));
+     }
+     onResume(options) {
++        void this.jfgl.start();
+         if (this.sectionsRendered) {
+             const sectionsContainer = this.sectionsContainer;
+ 
+@@ -39,6 +42,7 @@
+             });
+     }
+     onPause() {
++        this.jfgl.clear();
+         const sectionsContainer = this.sectionsContainer;
+ 
+         if (sectionsContainer) {
+@@ -46,6 +50,7 @@
+         }
+     }
+     destroy() {
++        this.jfgl.clear();
+         this.view = null;
+         this.params = null;
+         this.apiClient = null;
+diff --git a/src/components/homesections/homesections.js b/src/components/homesections/homesections.js
+--- a/src/components/homesections/homesections.js
++++ b/src/components/homesections/homesections.js
+@@ -140,6 +140,8 @@
+ 
+ function loadSection(page, apiClient, user, userSettings, userViews, section, index) {
+     const elem = page.querySelector('.section' + index);
++    if (section) elem.dataset.jfglSection = section;
++    else delete elem.dataset.jfglSection;
+     const options = { enableOverflow: enableScrollX() };
+ 
+     switch (section) {
+diff --git a/src/apps/legacy/controllers/itemDetails/index.js b/src/apps/legacy/controllers/itemDetails/index.js
+--- a/src/apps/legacy/controllers/itemDetails/index.js
++++ b/src/apps/legacy/controllers/itemDetails/index.js
+@@ -39,6 +39,7 @@
+ import Dashboard from 'utils/dashboard';
+ import Events from 'utils/events';
+ import { getItemBackdropImageUrl } from 'utils/jellyfin-apiclient/backdropImage';
++import { detailPalette, restoreDetailPalette, clearDetailPalette } from '../../../../jfgl/detail-palette';
+ import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
+ import 'elements/emby-itemscontainer/emby-itemscontainer';
+ import 'elements/emby-checkbox/emby-checkbox';
+@@ -520,6 +521,7 @@
+     }
+ 
+     renderBackdrop(page, item);
++    detailPalette(page, item, apiClient, user.Id);
+     // Render the main information for the item
+     renderName(item, page.querySelector('.nameContainer'), params.context);
+     renderDetails(page, instance, item, apiClient, params.context);
+@@ -1977,6 +1979,7 @@
+                     libraryMenu.setTitle('');
+                     renderTrackSelections(page, self, currentItem, true);
+                     renderBackdrop(page, currentItem);
++                    restoreDetailPalette(page, currentItem, getApiClient());
+                     refreshSelectedVersion();
+                 }
+             } else {
+@@ -1991,6 +1994,7 @@
+         });
+         view.addEventListener('viewbeforehide', function () {
+             itemShortcuts.off(view.querySelector('.nameContainer'));
++            clearDetailPalette(view);
+             self._unsubscribeUserData?.();
+             self._unsubscribeUserData = null;
+             Events.off(playbackManager, 'playerchange', onPlayerChange);
+@@ -1998,6 +2002,7 @@
+         });
+         view.addEventListener('viewdestroy', function () {
+             unmount(self);
++            clearDetailPalette(view);
+             currentItem = null;
+             self._currentPlaybackMediaSources = null;
+             self.currentRecordingFields = null;
+diff --git a/src/index.jsx b/src/index.jsx
+--- a/src/index.jsx
++++ b/src/index.jsx
+@@ -112,6 +112,9 @@
+     // Start server notifications
+     initializeServerConnections();
+ 
++    // Optional, fail-open Classic browse enhancements.
++    await import('./jfgl/pages').then(module => module.installPageEnhancements()).catch(() => {});
++
+     // Render the app
+     await renderApp();
+ 
+diff --git a/src/apps/legacy/features/search/components/SearchFields.tsx b/src/apps/legacy/features/search/components/SearchFields.tsx
+--- a/src/apps/legacy/features/search/components/SearchFields.tsx
++++ b/src/apps/legacy/features/search/components/SearchFields.tsx
+@@ -52,6 +52,11 @@
+                         onChange={onChange}
+                     />
+                 </div>
++                {query && <button type='button' className='jfgl-search-clear'
++                    aria-label='Clear search' onClick={() => { onSearch(''); inputRef.current?.focus(); }}>
++                    <span className='material-icons close' aria-hidden='true' />
++                </button>}
++
+             </div>
+             {layoutManager.tv && !browser.tv
+                 && <AlphaPicker onAlphaPicked={onAlphaPicked} />
+diff --git a/src/apps/legacy/features/search/components/SearchResults.tsx b/src/apps/legacy/features/search/components/SearchResults.tsx
+--- a/src/apps/legacy/features/search/components/SearchResults.tsx
++++ b/src/apps/legacy/features/search/components/SearchResults.tsx
+@@ -22,6 +22,7 @@
+ }) => {
+-    const { data, isPending } = useSearchItems(parentId, collectionType, query?.trim());
++    const { data, isPending, isError } = useSearchItems(parentId, collectionType, query?.trim());
+ 
+     if (isPending) return <Loading />;
++    if (isError && !data?.length) return <div className='noItemsMessage centerMessage jfgl-search-error' role='alert'>{globalize.translate('ErrorDefault')}</div>;
+     if (!data?.length) {
+         return (
+diff --git a/src/jfgl/home.js b/src/jfgl/home.js
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/home.js
+@@ -0,0 +1,71 @@
++// Loaded by Classic Home only. Keep optional code off the stock render path.
++import Events from 'utils/events';
++
++import { enabled, flags } from './config.mjs';
++
++export function createHome(view, apiClient, connections) {
++    let generation = 0;
++    let subscription = false;
++    let active;
++
++    function clear() {
++        generation++;
++        if (subscription) {
++            Events.off(connections, 'localusersignedout', clear);
++            Events.off(connections, 'localusersignedin', clear);
++            subscription = false;
++        }
++        const old = active;
++        active = undefined;
++        try {
++            old?.destroy();
++        } catch {
++            // A feature cleanup failure must not prevent Jellyfin's own teardown.
++        }
++    }
++
++    async function start() {
++        clear();
++        if (!enabled || !view || !apiClient) return;
++        const ticket = generation;
++        try {
++            const id = apiClient.getCurrentUserId();
++            if (!id || connections.currentApiClient() !== apiClient) return;
++            subscription = true;
++            Events.on(connections, 'localusersignedout', clear);
++            Events.on(connections, 'localusersignedin', clear);
++            const [{ createEnhancements }, { createNativeData }, shortcuts, user, { feature }, { trailer }, { palette }, { cards }] = await Promise.all([
++                import('./entry.mjs'),
++                import('./bridge-native.js'),
++                import('components/shortcuts'),
++                apiClient.getCurrentUser(),
++                import('./feature.mjs'),
++                import('./trailer.mjs'),
++                import('./palette.mjs'),
++                import('./cards.mjs')
++            ]);
++            if (ticket !== generation) return;
++            if (connections.currentApiClient() !== apiClient || id !== apiClient.getCurrentUserId() || user?.Id !== id) {
++                clear();
++                return;
++            }
++            active = createEnhancements({
++                flags,
++                modules: { feature, trailer, palette, cardExpansion: cards },
++                data: createNativeData,
++                actions: {
++                    bind(host) {
++                        shortcuts.on(host, { command: false });
++                        return () => shortcuts.off(host, { command: false });
++                    }
++                }
++            });
++            await active.mount({ root: view, apiClient, user, effectsRoot: view.ownerDocument.documentElement });
++        } catch {
++            // Never log an authenticated error object or block the native page.
++            if (ticket === generation) clear();
++        }
++    }
++
++    return { start, clear };
++}
+diff --git a/src/jfgl/bridge-native.js b/src/jfgl/bridge-native.js
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/bridge-native.js
+@@ -0,0 +1,66 @@
++import { getImageApi } from '@jellyfin/sdk/lib/utils/api/image-api';
++import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
++
++import { playbackManager } from 'components/playback/playbackmanager';
++import Events from 'utils/events';
++import { queryClient } from 'utils/query/queryClient';
++
++import ServerConnections from 'lib/jellyfin-apiclient/ServerConnections';
++
++export function createNativeData(apiClient) {
++    const api = ServerConnections.getApi(apiClient.serverId());
++    if (!api) return null;
++
++    const library = getLibraryApi(api);
++    const images = getImageApi(api);
++    return {
++        async eligibleItems(userId, limit, signal) {
++            const { data } = await library.getItems({
++                userId,
++                recursive: true,
++                includeItemTypes: ['Movie', 'Series'],
++                isMissing: false,
++                enableImages: true,
++                enableImageTypes: ['Backdrop', 'Logo', 'Primary'],
++                imageTypeLimit: 1,
++                enableTotalRecordCount: false,
++                limit
++            }, { signal });
++            return data.Items;
++        },
++        async metadata(userId, itemId, signal) {
++            const { data } = await library.getItem({ userId, itemId }, { signal });
++            return data;
++        },
++        async localTrailers(userId, itemId, signal) {
++            const { data } = await library.getLocalTrailers({ userId, itemId }, { signal });
++            return data;
++        },
++        async favorite(userId,itemId,value) {
++            if (apiClient.getCurrentUserId() !== userId) return null;
++            const result = await apiClient.updateFavoriteStatus(userId,itemId,value);
++            if (apiClient.getCurrentUserId() === userId) void queryClient.invalidateQueries({queryKey:['User',userId,'Items']});
++            return result;
++        },
++        mediaBusy() { return playbackManager.isPlaying(); },
++        onMediaStart(listener) {
++            Events.on(playbackManager, 'playbackstart', listener);
++            return () => Events.off(playbackManager, 'playbackstart', listener);
++        },
++        async trailerUrl(userId, trailerId, signal) {
++            const { data: item } = await library.getItem({ userId, itemId: trailerId }, { signal });
++            // Static direct play only: no transcode, online redirect, remote media, or progress reporting.
++            if (signal.aborted || item?.Id !== trailerId || item.MediaType !== 'Video' ||
++                item.LocationType !== 'FileSystem' || !item.Path || item.IsRemote ||
++                /^(?:[a-z][a-z0-9+.-]*:\/\/|\/\/)/i.test(item.Path) ||
++                !/\.(mp4|webm)$/i.test(item.Path)) return null;
++            const extension = item.Path.split('.').at(-1).toLowerCase();
++            return apiClient.getUrl(`Videos/${encodeURIComponent(trailerId)}/stream.${extension}`, {
++                Static: true, deviceId: apiClient.deviceId(), ApiKey: apiClient.accessToken()
++            });
++        },
++        artworkUrl(itemId, type, tag, maxWidth) {
++            return images.getItemImageUrlById(itemId, type, { tag, maxWidth });
++        }
++    };
++}
+diff --git a/src/jfgl/entry.mjs b/src/jfgl/entry.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/entry.mjs
+@@ -0,0 +1,135 @@
++import { createViewBridge } from './bridge.mjs';
++
++const defaults = { feature: true, trailer: false, palette: false, cardExpansion: false, lowEffects: false };
++const features = ['feature', 'trailer', 'palette', 'cardExpansion'];
++
++function dispose(cleanup) {
++    try {
++        if (typeof cleanup === 'function') cleanup();
++    } catch {
++        // Keep the stock view and other cleanups running.
++    }
++}
++
++export function createEnhancements({ flags: overrides, modules = {}, data, actions } = {}) {
++    const flags = Object.freeze({ ...defaults, ...overrides });
++    let context;
++    let activeView;
++
++    function pause() {
++        const stop = activeView;
++        activeView = undefined;
++        stop?.();
++    }
++
++    function destroy() {
++        context = undefined;
++        pause();
++    }
++
++    function resume() {
++        if (!context || activeView) return;
++        const { root, user, apiClient, effectsRoot = root.ownerDocument.documentElement } = context;
++        if (apiClient.getCurrentUserId() !== user.Id) {
++            destroy();
++            return;
++        }
++
++        const enabled = features.filter(name => flags[name] && typeof modules[name] === 'function');
++        const abort = new AbortController();
++        const cleanups = [];
++        activeView = () => {
++            abort.abort();
++            cleanups.reverse().forEach(dispose);
++        };
++
++        if (flags.lowEffects && effectsRoot.getAttribute('data-jfgl-effects') !== 'low') {
++            const previous = effectsRoot.getAttribute('data-jfgl-effects');
++            effectsRoot.setAttribute('data-jfgl-effects', 'low');
++            cleanups.push(() => {
++                if (previous === null) effectsRoot.removeAttribute('data-jfgl-effects');
++                else effectsRoot.setAttribute('data-jfgl-effects', previous);
++            });
++        }
++
++        let host = null;
++        if (flags.feature) {
++            const sections = Array.from(root.children).find(child => child.classList.contains('sections'));
++            if (sections) {
++                host = root.ownerDocument.createElement('jfgl-feature');
++                host.hidden = true;
++                sections.before(host);
++                cleanups.push(() => host.remove());
++            }
++        }
++        if (!enabled.length) return;
++
++        let nativeCleanup;
++        let transport;
++        try { nativeCleanup = host && actions?.bind(host); } catch { /* Native actions unavailable. */ }
++        try { transport = data?.(apiClient); } catch { /* Authenticated transport unavailable. */ }
++
++        const view = Object.freeze({ kind: root.id === 'homeTab' || host ? 'home' : 'browse', key: Symbol('home'), root });
++        const bridge = createViewBridge({
++            apiClient, user, view, data: transport, signal: abort.signal,
++            nativeActions: typeof nativeCleanup === 'function' || (!host && typeof actions?.bind === 'function')
++        });
++
++        function guardSurface(surface, cleanup) {
++            if (typeof cleanup !== 'function') return null;
++            const guard = event => {
++                const element = event.target?.closest?.('.itemAction');
++                if (element && surface.contains(element) && !bridge.allowsAction(element)) {
++                    event.preventDefault(); event.stopImmediatePropagation();
++                }
++            };
++            surface.addEventListener('click', guard, true);
++            return () => { surface.removeEventListener('click',guard,true); dispose(cleanup); };
++        }
++        if (host) cleanups.push(guardSurface(host,nativeCleanup));
++        function bindSurface(surface) {
++            try { return guardSurface(surface,actions?.bind(surface)); } catch { return null; }
++        }
++
++        for (const name of enabled) {
++            if (name === 'feature' && !host) continue;
++            const moduleCleanups = [];
++            function stop() {
++                moduleCleanups.splice(0).reverse().forEach(dispose);
++            }
++            function fail() {
++                stop();
++                if (name === 'feature' && !abort.signal.aborted) {
++                    bridge.selectTitle(null);
++                    host.replaceChildren();
++                    host.hidden = true;
++                }
++            }
++            cleanups.push(stop);
++            function onCleanup(cleanup) {
++                if (!abort.signal.aborted) moduleCleanups.push(cleanup);
++                else dispose(cleanup);
++            }
++            try {
++                const result = modules[name]({ root, host, bridge, flags, signal: abort.signal, onCleanup, bindSurface });
++                Promise.resolve(result).then(onCleanup, fail);
++            } catch {
++                fail();
++            }
++        }
++    }
++
++    function mount({ root, user, apiClient, effectsRoot }) {
++        if (!root || !user?.Id || !apiClient || apiClient.getCurrentUserId() !== user.Id) {
++            destroy();
++            return;
++        }
++        if (context?.root !== root || context.user.Id !== user.Id || context.apiClient !== apiClient) {
++            destroy();
++            context = { root, user, apiClient, effectsRoot };
++        }
++        resume();
++    }
++
++    return Object.freeze({ mount, pause, resume, destroy, resetAccount: destroy });
++}
+diff --git a/src/jfgl/bridge.mjs b/src/jfgl/bridge.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/bridge.mjs
+@@ -0,0 +1,192 @@
++const actions = { details: 'link', play: 'play', resume: 'resume', more: 'menu' };
++
++const text = value => typeof value === 'string' && value ? value : null;
++const number = value => Number.isFinite(value) ? value : null;
++
++function describe(item) {
++    return Object.freeze({
++        id: item.Id,
++        type: item.Type,
++        name: text(item.Name),
++        year: number(item.ProductionYear),
++        communityRating: number(item.CommunityRating),
++        officialRating: text(item.OfficialRating),
++        overview: text(item.Overview),
++        runTimeTicks: number(item.RunTimeTicks),
++        positionTicks: number(item.UserData?.PlaybackPositionTicks) ?? 0,
++        localTrailerCount: number(item.LocalTrailerCount) ?? 0,
++        favorite: typeof item.UserData?.IsFavorite === "boolean" ? item.UserData.IsFavorite : null
++    });
++}
++
++export function createViewBridge({ apiClient, user, view, data, signal, nativeActions }) {
++    const account = Object.freeze({ id: user.Id, serverId: apiClient.serverId() });
++    const active = () => !signal.aborted && apiClient.getCurrentUserId() === account.id &&
++        apiClient.serverId() === account.serverId;
++    const playbackAllowed = () => active() && user.Policy?.EnableMediaPlayback === true;
++    const allowed = new Map();
++    const local = new Map();
++    const listeners = new Set();
++    const actionElements = new WeakMap();
++    let title = null;
++    let selectedCard = null;
++    const visibleCard = (anchor, id) => active() && anchor?.isConnected && view.root.contains(anchor) &&
++        anchor.matches('.card[data-id][data-type][data-serverid]') && anchor.dataset.id === id &&
++        anchor.dataset.serverid === account.serverId && ['Movie', 'Series'].includes(anchor.dataset.type) &&
++        !!anchor.getClientRects().length;
++    const cardValid = card => card && visibleCard(card.anchor, card.item.Id) && !card.signal.aborted;
++    const admitted = (itemId, anchor) => anchor ? (cardValid(selectedCard) && selectedCard.anchor === anchor && selectedCard.item.Id === itemId ? selectedCard.item : null) : allowed.get(itemId);
++    let titleWork;
++
++    async function request(run, fallback) {
++        if (!active() || !data) return fallback;
++        try {
++            const result = await run();
++            return active() ? result ?? fallback : fallback;
++        } catch {
++            return fallback;
++        }
++    }
++
++    function accept(item) {
++        if (!text(item?.Id) || (item.ServerId && item.ServerId !== account.serverId) || item.IsMissing ||
++            item.IsPlaceHolder || item.LocationType === 'Virtual' ||
++            !['Movie', 'Series'].includes(item.Type)) return false;
++        allowed.set(item.Id, item);
++        return true;
++    }
++
++    function setTitle(itemId, artwork = null) {
++        titleWork?.abort();
++        titleWork = itemId === null ? null : new AbortController();
++        title = titleWork ? Object.freeze({ itemId, artwork, viewKey: view.key, signal: titleWork.signal }) : null;
++        listeners.forEach(listener => {
++            try { listener(title); } catch { /* Isolate the subscriber. */ }
++        });
++    }
++
++    signal.addEventListener('abort', () => {
++        allowed.clear();
++        local.clear();
++        selectedCard = null;
++        listeners.clear();
++        setTitle(null);
++    }, { once: true });
++
++    return Object.freeze({
++        account,
++        view,
++        active,
++        playbackAllowed,
++        async getEligibleFeaturedItems({ limit = 24 } = {}) {
++            const count = Math.max(1, Math.min(50, Math.floor(number(limit) ?? 24)));
++            const items = await request(() => data.eligibleItems(account.id, count, signal), []);
++            if (!active() || !Array.isArray(items)) return [];
++            return items.filter(accept).map(describe);
++        },
++        async getMetadata(itemId) {
++            const entry = active() && allowed.get(itemId);
++            if (!entry) return null;
++            const item = await request(() => data.metadata(account.id, itemId, signal), null);
++            if (!active() || allowed.get(itemId) !== entry) return null;
++            if (item?.Id === itemId && accept(item)) return describe(item);
++            allowed.delete(itemId);
++            if (title?.itemId === itemId) setTitle(null);
++            return null;
++        },
++        async getCardMetadata(anchor, workSignal) {
++            const id = anchor?.dataset?.id;
++            selectedCard = null;
++            if (!workSignal || workSignal.aborted || !visibleCard(anchor,id)) return null;
++            const item = await request(() => data.metadata(account.id,id,workSignal),null);
++            if (workSignal.aborted || !visibleCard(anchor,id) || item?.Id !== id || item.Type !== anchor.dataset.type ||
++                (item.ServerId && item.ServerId !== account.serverId) || item.IsMissing || item.IsPlaceHolder || item.LocationType === 'Virtual') return null;
++            selectedCard = {anchor,item,signal:workSignal};
++            return describe(item);
++        },
++        async setCardFavorite(anchor, value) {
++            const item = admitted(anchor?.dataset?.id,anchor);
++            if (!active() || !item || typeof value !== 'boolean' || typeof item.UserData?.IsFavorite !== 'boolean' || !data?.favorite) return null;
++            const result = await request(() => data.favorite(account.id,item.Id,value),null);
++            if (!cardValid(selectedCard) || selectedCard.item !== item || typeof result?.IsFavorite !== 'boolean') return null;
++            item.UserData.IsFavorite = result.IsFavorite;
++            return result.IsFavorite;
++        },
++        async getLocalTrailers(itemId) {
++            if (!playbackAllowed() || !allowed.has(itemId)) return [];
++            const trailers = await request(() => data.localTrailers(account.id, itemId, signal), []);
++            if (!playbackAllowed() || !allowed.has(itemId) || !Array.isArray(trailers)) return [];
++            const filtered = trailers.filter(item => text(item?.Id) && item.MediaType === 'Video' &&
++                (!item.ServerId || item.ServerId === account.serverId) &&
++                !item.IsMissing && !item.IsPlaceHolder && !['Virtual', 'Remote'].includes(item.LocationType) && !item.IsRemote &&
++                !/^(?:[a-z][a-z0-9+.-]*:\/\/|\/\/)/i.test(item.Path ?? ''));
++            local.set(itemId, new Set(filtered.map(item => item.Id)));
++            return filtered.map(item => Object.freeze({ id: item.Id, name: text(item.Name), runTimeTicks: number(item.RunTimeTicks) }));
++        },
++        async getTrailerStream(itemId, trailerId) {
++            if (!playbackAllowed() || !allowed.has(itemId) || !local.get(itemId)?.has(trailerId) || title?.itemId !== itemId) return null;
++            const selected = title;
++            const url = await request(() => data.trailerUrl(account.id, trailerId, selected.signal), null);
++            return playbackAllowed() && title === selected && !selected.signal.aborted ? url : null;
++        },
++        mediaBusy() {
++            try { return !active() || !data?.mediaBusy || Boolean(data.mediaBusy()); } catch { return true; }
++        },
++        onMediaStart(listener) {
++            return active() && data?.onMediaStart ? data.onMediaStart(listener) : () => {};
++        },
++        getArtwork(itemId, { type = 'Backdrop', maxWidth, anchor } = {}) {
++            const item = active() && admitted(itemId,anchor);
++            if (!item || !data || !['Backdrop', 'Logo', 'Primary'].includes(type)) return null;
++            const revision = text(type === 'Backdrop' ? item.BackdropImageTags?.[0] : item.ImageTags?.[type]);
++            if (!revision) return null;
++            try {
++                const url = text(data.artworkUrl(itemId, type, revision, maxWidth));
++                return url ? Object.freeze({ url, type, revision }) : null;
++            } catch {
++                return null;
++            }
++        },
++        selectTitle(itemId) {
++            if (!active() || (itemId !== null && !allowed.has(itemId))) return null;
++            const artwork = itemId === null ? null : this.getArtwork(itemId) ??
++                this.getArtwork(itemId, { type: 'Primary' });
++            setTitle(itemId, artwork);
++            return title;
++        },
++        getTitle() {
++            return active() ? title : null;
++        },
++        onTitleChange(listener) {
++            if (!active()) return () => {};
++            listeners.add(listener);
++            return () => listeners.delete(listener);
++        },
++        bindAction(element, itemId, action, anchor) {
++            const item = active() && admitted(itemId,anchor);
++            if (!nativeActions || !item || !Object.prototype.hasOwnProperty.call(actions, action) ||
++                (['play','resume'].includes(action) && !playbackAllowed())) return false;
++            const attributes = {
++                'data-id': itemId,
++                'data-serverid': account.serverId,
++                'data-type': item.Type,
++                'data-mediatype': item.MediaType ?? 'Unknown',
++                'data-isfolder': String(item.IsFolder === true),
++                'data-positionticks': String(action === 'resume' ? describe(item).positionTicks : 0),
++                'data-context': anchor?.dataset.context ?? (view.kind === 'home' ? 'home' : ''),
++                'data-action': actions[action]
++            };
++            element.classList.add('itemAction');
++            for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
++            if (anchor?.dataset.parentid) element.setAttribute('data-parentid',anchor.dataset.parentid);
++            if (action === 'more') element.setAttribute('data-playoptions','false'); // no detached-card play-all/queue semantics
++            actionElements.set(element, { itemId, action, anchor });
++            return true;
++        },
++        allowsAction(element) {
++            const binding = actionElements.get(element);
++            return active() && !!binding && !!admitted(binding.itemId,binding.anchor) &&
++                (!['play','resume'].includes(binding.action) || playbackAllowed());
++        }
++    });
++}
+diff --git a/src/jfgl/feature.mjs b/src/jfgl/feature.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/feature.mjs
+@@ -0,0 +1,60 @@
++// One permitted title per Home visit. No remote provider, rotation or raw HTML.
++export function element(doc, tag, className, text) {
++    const node = doc.createElement(tag);
++    if (className) node.className = className;
++    if (text != null) node.textContent = text;
++    return node;
++}
++export function button(doc, text, primary = false) {
++    const node = element(doc, 'button', 'jfgl-button' + (primary ? ' jfgl-primary' : ''), text);
++    node.type = 'button';
++    return node;
++}
++export function facts(item) {
++    return [item.year, item.officialRating, item.communityRating != null ? `★ ${item.communityRating.toFixed(1)}` : null,
++        item.type === 'Movie' && item.runTimeTicks > 0 ? `${Math.round(item.runTimeTicks / 600000000)} min` : null].filter(Boolean).join(' · ');
++}
++export async function feature({ host, bridge, flags, signal }) {
++    const doc = host.ownerDocument;
++    const candidates = await bridge.getEligibleFeaturedItems();
++    if (!bridge.active() || signal.aborted) return;
++    const suitable = candidates.filter(item => bridge.getArtwork(item.id) || bridge.getArtwork(item.id, { type: "Primary" }));
++    if (flags.trailer && bridge.playbackAllowed()) suitable.sort((a,b) => Number(b.localTrailerCount > 0) - Number(a.localTrailerCount > 0));
++    const candidate = suitable[0];
++    if (!candidate) return;
++    const item = await bridge.getMetadata(candidate.id);
++    if (!item || !bridge.active() || signal.aborted) return;
++    const art = bridge.getArtwork(item.id, { maxWidth: 1920 }) ?? bridge.getArtwork(item.id, { type: "Primary", maxWidth: 1000 });
++    if (!art) return;
++    const image = element(doc, 'img', 'jfgl-feature-art');
++    image.alt = '';
++    image.referrerPolicy = 'no-referrer';
++    image.src = art.url;
++    const fade = element(doc, 'div', 'jfgl-feature-fade');
++    fade.setAttribute('aria-hidden', 'true');
++    const content = element(doc, 'div', 'jfgl-feature-content');
++    const title = element(doc, 'h2', 'jfgl-feature-title', item.name || 'Featured title');
++    const logo = bridge.getArtwork(item.id, { type: 'Logo', maxWidth: 640 });
++    if (logo) {
++        const img = element(doc, 'img', 'jfgl-feature-logo');
++        img.alt = title.textContent;
++        img.referrerPolicy = 'no-referrer';
++        img.addEventListener('load', () => title.replaceChildren(img), { once: true });
++        img.src = logo.url;
++    }
++    content.append(title);
++    const metadata = facts(item);
++    if (metadata) content.append(element(doc, 'p', 'jfgl-feature-facts', metadata));
++    if (item.overview) content.append(element(doc, 'p', 'jfgl-feature-overview', item.overview));
++    const actions = element(doc, 'div', 'jfgl-feature-actions');
++    const play = button(doc, item.positionTicks > 0 ? 'Resume' : 'Play', true);
++    const details = button(doc, 'Details');
++    if (bridge.bindAction(play, item.id, item.positionTicks > 0 ? 'resume' : 'play')) actions.append(play);
++    if (bridge.bindAction(details, item.id, 'details')) actions.append(details);
++    content.append(actions);
++    host.replaceChildren(image, fade, content);
++    host.setAttribute('aria-label', 'Featured title');
++    host.setAttribute('role', 'region');
++    host.hidden = false;
++    bridge.selectTitle(item.id);
++}
+diff --git a/src/jfgl/trailer.mjs b/src/jfgl/trailer.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/trailer.mjs
+@@ -0,0 +1,114 @@
++import { button, element } from './feature.mjs';
++
++export function autoplayEligible(win, doc, flags) {
++    return !flags.lowEffects && !doc.documentElement.classList.contains('layout-tv') &&
++        win.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 48em)').matches &&
++        !win.matchMedia('(prefers-reduced-motion: reduce)').matches && !win.navigator.connection?.saveData &&
++        !['slow-2g', '2g'].includes(win.navigator.connection?.effectiveType);
++}
++
++export function trailer({ host, bridge, flags, signal, onCleanup }) {
++    if (!host || !bridge.playbackAllowed()) return;
++    const doc = host.ownerDocument;
++    const win = doc.defaultView;
++    let dispose = () => {};
++    async function mount(title) {
++        dispose();
++        if (!title || signal.aborted) return;
++        const trailers = await bridge.getLocalTrailers(title.itemId);
++        if (signal.aborted || title.signal.aborted || !bridge.active() || !trailers.length) return;
++        const controls = host.querySelector('.jfgl-feature-actions');
++        if (!controls) return;
++        const video = element(doc, 'video', 'jfgl-feature-video');
++        video.muted = true;
++        video.defaultMuted = true;
++        video.playsInline = true;
++        video.preload = 'none';
++        video.disablePictureInPicture = true;
++        video.setAttribute('aria-hidden', 'true');
++        video.setAttribute('tabindex', '-1');
++        const toggle = button(doc, 'Play preview');
++        const mute = button(doc, 'Unmute preview');
++        mute.hidden = true;
++        controls.append(toggle, mute);
++        host.prepend(video);
++        let visible = false, manualPause = false, started = false, failed = false, stopped = false;
++        let delay, timeout, epoch = 0;
++        const abort = new AbortController();
++        const listen = (node, event, fn, capture = false) => node.addEventListener(event, fn, { signal: abort.signal, capture });
++        const allowed = () => !stopped && !title.signal.aborted && bridge.playbackAllowed() && visible && !doc.hidden && !bridge.mediaBusy();
++        function release() {
++            epoch++;
++            clearTimeout(delay); clearTimeout(timeout);
++            video.pause(); video.removeAttribute('src'); video.load();
++            video.muted = true;
++            host.removeAttribute('data-jfgl-preview');
++            toggle.textContent = 'Play preview'; mute.textContent = 'Unmute preview'; mute.hidden = true;
++        }
++        function halt() { manualPause = true; release(); }
++        function fail() { failed = true; release(); toggle.disabled = true; toggle.textContent = 'Preview unavailable'; }
++        async function start() {
++            clearTimeout(delay);
++            if (!allowed() || failed) return;
++            started = true;
++            const ticket = ++epoch;
++            toggle.textContent = 'Pause preview';
++            timeout = win.setTimeout(() => { if (ticket === epoch) fail(); }, 10000);
++            try {
++                const url = await bridge.getTrailerStream(title.itemId, trailers[0].id);
++                if (ticket !== epoch) return;
++                if (!allowed()) { release(); return; }
++                if (!url) { fail(); return; }
++                video.muted = true;
++                video.src = url;
++                await video.play();
++                if (ticket !== epoch) return;
++                if (!allowed()) release();
++            } catch { if (ticket === epoch) fail(); }
++        }
++        function schedule() {
++            clearTimeout(delay);
++            if (observer && allowed() && !started && !manualPause && !failed && autoplayEligible(win, doc, flags)) {
++                delay = win.setTimeout(() => { if (autoplayEligible(win, doc, flags)) void start(); }, 1500);
++            }
++        }
++        listen(video, 'playing', () => {
++            if (!allowed() || !video.getAttribute('src')) { release(); return; }
++            clearTimeout(timeout); host.setAttribute('data-jfgl-preview', 'playing'); mute.hidden = false;
++        });
++        listen(video, 'ended', halt);
++        listen(video, 'error', () => { if (video.getAttribute('src')) fail(); });
++        listen(toggle, 'click', () => {
++            if (toggle.textContent === 'Pause preview') halt();
++            else { manualPause = false; void start(); }
++        });
++        listen(mute, 'click', () => {
++            if (allowed() && !video.paused) { video.muted = !video.muted; mute.textContent = video.muted ? 'Unmute preview' : 'Mute preview'; }
++        });
++        // Stop before native actions (including any native shelf play) or competing media start.
++        listen(doc, 'click', event => {
++            const action = event.target?.closest?.('[data-action="play"], [data-action="resume"]');
++            if (action) halt();
++        }, true);
++        const offPlayback = bridge.onMediaStart(halt);
++        listen(doc, 'visibilitychange', () => { if (doc.hidden) release(); else schedule(); });
++        const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
++        listen(motion, 'change', () => { if (motion.matches) halt(); else schedule(); });
++        if (win.navigator.connection?.addEventListener) listen(win.navigator.connection, 'change', () => { if (!autoplayEligible(win, doc, flags)) halt(); });
++        const observer = typeof win.IntersectionObserver === 'function' ? new win.IntersectionObserver(entries => {
++            visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.5);
++            if (!visible) release(); else schedule();
++        }, { threshold: 0.5 }) : null;
++        observer?.observe(host);
++        if (!observer) visible = true; // manual only when visibility cannot be observed
++        dispose = () => {
++            stopped = true; abort.abort(); observer?.disconnect(); offPlayback(); release();
++            video.remove(); toggle.remove(); mute.remove();
++        };
++        title.signal.addEventListener('abort', dispose, { once: true, signal: abort.signal });
++    }
++    const update = title => { void mount(title).catch(() => dispose()); };
++    onCleanup(bridge.onTitleChange(update));
++    onCleanup(() => dispose());
++    update(bridge.getTitle());
++}
+diff --git a/src/jfgl/palette.mjs b/src/jfgl/palette.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/palette.mjs
+@@ -0,0 +1,72 @@
++// No external colour service; only bounded in-memory samples of authorised artwork.
++export const fallback = Object.freeze({ accent: '#b9d6ff', wash: 'rgba(185,214,255,0.10)' });
++export function extractPalette(pixels) {
++    const bins = Array.from({ length: 12 }, () => ({ count: 0, x: 0, y: 0, saturation: 0 }));
++    for (let i = 0; i + 3 < pixels.length; i += 4) {
++        if (pixels[i + 3] < 180) continue;
++        const [r,g,b] = [pixels[i],pixels[i+1],pixels[i+2]].map(v => v / 255);
++        const hi = Math.max(r,g,b), lo = Math.min(r,g,b), delta = hi-lo, light = (hi+lo)/2;
++        if (light < .10 || light > .90 || delta < .10) continue;
++        const sat = delta/(1-Math.abs(2*light-1));
++        if (sat < .16) continue;
++        const hue = ((hi === r ? (g-b)/delta : hi === g ? 2+(b-r)/delta : 4+(r-g)/delta)*60+360)%360;
++        const group = bins[Math.floor((hue+15)/30)%12];
++        group.count++; group.x += Math.cos(hue*Math.PI/180); group.y += Math.sin(hue*Math.PI/180); group.saturation += sat;
++    }
++    // Adjacent bins contribute to a hue family; do not favour rare neon pixels.
++    const groups = bins.map((bin,i) => [bins[(i+11)%12],bin,bins[(i+1)%12]].reduce((a,b) => ({count:a.count+b.count,x:a.x+b.x,y:a.y+b.y,saturation:a.saturation+b.saturation}),{count:0,x:0,y:0,saturation:0}));
++    const best = groups.reduce((a,b) => b.count > a.count ? b : a);
++    if (best.count < Math.max(3,pixels.length/4*.08)) return fallback;
++    const hue = Math.round((Math.atan2(best.y,best.x)*180/Math.PI+360)%360);
++    const sat = Math.round(Math.min(62,Math.max(35,best.saturation/best.count*100)));
++    return Object.freeze({ accent: `hsl(${hue} ${sat}% 79%)`, wash: `hsl(${hue} ${sat}% 55% / 0.13)` });
++}
++export async function readPalette(doc, url, signal) {
++    if (!url || signal.aborted) return fallback;
++    const img = new doc.defaultView.Image();
++    img.referrerPolicy = 'no-referrer';
++    const canvas = doc.createElement('canvas');
++    try {
++        await new Promise((resolve,reject) => {
++            const timeout = setTimeout(() => finish(reject), 5000);
++            const cancel = () => finish(reject);
++            function finish(fn) { clearTimeout(timeout); signal.removeEventListener('abort',cancel); img.onload=null; img.onerror=null; fn(); }
++            img.onload=()=>finish(resolve); img.onerror=()=>finish(reject);
++            signal.addEventListener('abort',cancel,{once:true});
++            img.src=url;
++        });
++        if (signal.aborted || !img.naturalWidth || !img.naturalHeight) return fallback;
++        const ratio = Math.min(48/img.naturalWidth,27/img.naturalHeight);
++        canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio)); canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
++        const ctx=canvas.getContext('2d',{willReadFrequently:true});
++        ctx.drawImage(img,0,0,canvas.width,canvas.height);
++        return extractPalette(ctx.getImageData(0,0,canvas.width,canvas.height).data);
++    } catch { return fallback; }
++    finally { img.removeAttribute('src'); canvas.width=0; canvas.height=0; }
++}
++export function createPaletteScope(surface, { sample = readPalette, maxEntries = 24 } = {}) {
++    const cache=new Map(); let current; let generation=0;
++    function reset() { generation++; current?.abort(); current=null; surface.style.removeProperty('--jfgl-accent'); surface.style.removeProperty('--jfgl-wash'); }
++    async function apply({key,url,active=()=>true}={}) {
++        reset(); if (!key || !url || !active()) return;
++        const ticket=generation; const work=new AbortController(); current=work;
++        let result=cache.get(key);
++        if (!result) { try { result=await sample(surface.ownerDocument,url,work.signal); } catch { result=fallback; } }
++        if (work.signal.aborted || generation!==ticket || !active()) return;
++        cache.delete(key); cache.set(key,result); while(cache.size>maxEntries) cache.delete(cache.keys().next().value);
++        surface.style.setProperty('--jfgl-accent',result.accent); surface.style.setProperty('--jfgl-wash',result.wash);
++    }
++    return {apply,reset,destroy(){reset();cache.clear();}};
++}
++export function palette({ root, host, bridge, signal, onCleanup }) {
++    if (!host) return;
++    const scope=createPaletteScope(root);
++    const update=title => {
++        if (!title?.artwork) { scope.reset(); return; }
++        const art=bridge.getArtwork(title.itemId,{type:title.artwork.type,maxWidth:96});
++        if (!art || art.revision!==title.artwork.revision) { scope.reset(); return; }
++        void scope.apply({key:JSON.stringify([bridge.account.serverId,bridge.account.id,title.itemId,art.type,art.revision]),url:art.url,
++            active:()=>bridge.active()&&!signal.aborted&&!title.signal.aborted});
++    };
++    onCleanup(bridge.onTitleChange(update)); onCleanup(()=>scope.destroy()); update(bridge.getTitle());
++}
+diff --git a/src/jfgl/config.mjs b/src/jfgl/config.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/config.mjs
+@@ -0,0 +1,3 @@
++// Edit before regenerating the pinned source patch. CSS is independently installed.
++export const enabled = true;
++export const flags = Object.freeze({ feature: true, trailer: true, palette: true, cardExpansion: true, lowEffects: false });
+diff --git a/src/jfgl/detail-palette.js b/src/jfgl/detail-palette.js
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/detail-palette.js
+@@ -0,0 +1,42 @@
++import { getImageApi } from '@jellyfin/sdk/lib/utils/api/image-api';
++import { ServerConnections } from 'lib/jellyfin-apiclient';
++import Events from 'utils/events';
++import { enabled, flags } from './config.mjs';
++import { createPaletteScope } from './palette.mjs';
++
++const states = new WeakMap();
++const admissions = new WeakMap();
++export function clearDetailPalette(page) {
++    const state = states.get(page);
++    if (state) { state.scope.destroy(); state.off(); states.delete(page); }
++}
++export function detailPalette(page, item, apiClient, userId) {
++    try {
++        clearDetailPalette(page);
++        if (!enabled || !flags.palette || !page.isConnected || !item?.Id || !userId || apiClient?.getCurrentUserId() !== userId ||
++            page.classList.contains('hide') || !['Movie','Series','Episode','Season','MusicAlbum','MusicArtist'].includes(item.Type)) return;
++        admissions.set(page,{userId,itemId:item.Id,serverId:item.ServerId});
++        const api = ServerConnections.getApi(item.ServerId);
++        if (!api) return;
++        const type = !['MusicAlbum','MusicArtist'].includes(item.Type) && item.BackdropImageTags?.[0] ? 'Backdrop' : 'Primary';
++        const revision = type === 'Backdrop' ? item.BackdropImageTags[0] : item.ImageTags?.Primary;
++        if (!revision) return;
++        const scope = createPaletteScope(page);
++        const clear = () => clearDetailPalette(page);
++        const off = () => {
++            Events.off(ServerConnections, 'localusersignedout', clear);
++            Events.off(ServerConnections, 'localusersignedin', clear);
++        };
++        states.set(page, {scope,off,userId,itemId:item.Id});
++        Events.on(ServerConnections, 'localusersignedout', clear);
++        Events.on(ServerConnections, 'localusersignedin', clear);
++        const url = getImageApi(api).getItemImageUrlById(item.Id,type,{tag:revision,maxWidth:96});
++        void scope.apply({key:JSON.stringify([item.ServerId,userId,item.Id,type,revision]),url,
++            active:()=>page.isConnected && !page.classList.contains('hide') && apiClient.getCurrentUserId()===userId && states.get(page)?.scope===scope});
++    } catch { clearDetailPalette(page); }
++}
++
++export function restoreDetailPalette(page,item,apiClient) {
++    const admitted=admissions.get(page);
++    if (admitted?.itemId===item?.Id && admitted.serverId===item.ServerId && apiClient?.getCurrentUserId()===admitted.userId) detailPalette(page,item,apiClient,admitted.userId);
++}
+diff --git a/src/jfgl/pages.js b/src/jfgl/pages.js
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/pages.js
+@@ -0,0 +1,42 @@
++// Classic non-Home pages; no metadata requests until a visible card is selected.
++import Events from 'utils/events';
++import { ServerConnections } from 'lib/jellyfin-apiclient';
++import { enabled, flags } from './config.mjs';
++
++export function installPageEnhancements() {
++    if (!enabled || !flags.cardExpansion) return;
++    let generation = 0;
++    let root, active, observer;
++    function clear() {
++        generation++;
++        observer?.disconnect(); observer = undefined;
++        active?.destroy(); active = undefined; root = undefined;
++    }
++    async function show(event) {
++        clear();
++        const page = event.target;
++        if (!page?.matches?.('.page.libraryPage:not(#indexPage):not(#videoOsdPage):not(.userPreferencesPage)')) return;
++        root = page;
++        const ticket = generation;
++        observer = new MutationObserver(() => { if (!page.isConnected) clear(); });
++        observer.observe(document.body, { childList: true, subtree: true });
++        try {
++            const apiClient = ServerConnections.currentApiClient();
++            const id = apiClient?.getCurrentUserId();
++            if (!id) { clear(); return; }
++            const [{ createEnhancements }, { createNativeData }, shortcuts, { cards }, user] = await Promise.all([
++                import('./entry.mjs'), import('./bridge-native.js'), import('components/shortcuts'), import('./cards.mjs'), apiClient.getCurrentUser()
++            ]);
++            if (ticket !== generation) return;
++            if (!page.isConnected || ServerConnections.currentApiClient() !== apiClient || id !== apiClient.getCurrentUserId() || user?.Id !== id) { clear(); return; }
++            active = createEnhancements({ flags: { ...flags, feature: false, trailer: false }, modules: { cardExpansion: cards }, data: createNativeData,
++                actions: { bind(host) { shortcuts.on(host, { command: false }); return () => shortcuts.off(host, { command: false }); } } });
++            active.mount({ root: page, apiClient, user });
++        } catch { if (ticket === generation) clear(); }
++    }
++    document.addEventListener('viewshow', show);
++    document.addEventListener('viewbeforeshow', clear);
++    for (const name of ['viewbeforehide', 'viewdestroy']) document.addEventListener(name, e => { if (e.target === root) clear(); });
++    Events.on(ServerConnections, 'localusersignedin', clear);
++    Events.on(ServerConnections, 'localusersignedout', clear);
++}
+diff --git a/src/jfgl/cards.mjs b/src/jfgl/cards.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/cards.mjs
+@@ -0,0 +1,130 @@
++import { button, element, facts } from './feature.mjs';
++import { createPaletteScope } from './palette.mjs';
++
++const selector = '.card[data-id][data-serverid]:is([data-type="Movie"],[data-type="Series"])';
++const clamp = (n,lo,hi)=>Math.max(lo,Math.min(hi,n));
++export function previewGeometry(rect, viewport, height, sheet = false) {
++    const margin=12, width=sheet ? viewport.width-2*margin : Math.min(viewport.width-2*margin,clamp(rect.width*1.4,280,410));
++    const maxHeight=Math.max(44,viewport.height-2*margin);
++    const h=Math.min(height,maxHeight);
++    const left=sheet ? margin : clamp(rect.left+(rect.width-width)/2,margin,viewport.width-width-margin);
++    const top=sheet ? viewport.height-h-margin : clamp(rect.top+(rect.height-h)/2,margin,viewport.height-h-margin);
++    return {left,top,width,maxHeight};
++}
++export function cards({root,bridge,flags,signal,onCleanup,bindSurface}) {
++    const doc=root.ownerDocument,win=doc.defaultView;
++    const life=new AbortController();
++    const listen=(node,event,fn,opts={})=>node.addEventListener(event,fn,{...opts,signal:life.signal});
++    const eligible=node=>{const card=node?.closest?.(selector);return card && root.contains(card) && card.dataset.serverid===bridge.account.serverId ? card : null;};
++    const triggers=new Map();let tvTrigger,tvAnchor,tvReturn;let hoverTimer,closeTimer,scrollTimer,scrolling=false,anchor,anchorId,panel,work,offActions,paletteScope,returnFocus,blocked,focusLaunch=false;
++    const isFine=()=>win.matchMedia('(hover: hover) and (pointer: fine)').matches;
++    const isSheet=()=>!isFine() || win.innerWidth<600;
++    const hasDialog=()=>!!doc.querySelector('.dialogContainer .dialog.opened, [role="dialog"][aria-modal="true"]');
++    const contains=(node,target)=>!!node && !!target && node.contains(target);
++    const valid=()=>anchor && anchor.isConnected && root.contains(anchor) && anchor.dataset.id===anchorId && anchor.dataset.serverid===bridge.account.serverId && bridge.active() && !!anchor.getClientRects().length;
++    function close({restore=false,suppress=false}={}) {
++        clearTimeout(hoverTimer);clearTimeout(closeTimer);
++        if (suppress) blocked=anchor;
++        const focused=contains(panel,doc.activeElement);
++        work?.abort();work=null;offActions?.();offActions=null;paletteScope?.destroy();paletteScope=null;
++        panel?.remove();panel=null;
++        if (anchor) triggers.get(anchor)?.setAttribute('aria-expanded','false');
++        if (restore && focused && returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
++        anchor=null;anchorId=null;returnFocus=null;focusLaunch=false;
++    }
++    function place() {
++        if (!panel || !valid()) {close();return;}
++        const vp=win.visualViewport;
++        const viewport={width:vp?.width??win.innerWidth,height:vp?.height??win.innerHeight};
++        const rect=anchor.getBoundingClientRect();
++        if(rect.bottom<0||rect.top>win.innerHeight||rect.right<0||rect.left>win.innerWidth){close();return;}
++        const initial=previewGeometry(rect,viewport,0,isSheet());
++        panel.style.width=initial.width+'px';panel.style.maxHeight=initial.maxHeight+'px';
++        const {left,top}=previewGeometry(rect,viewport,panel.getBoundingClientRect().height,isSheet());
++        panel.style.left=left+(vp?.offsetLeft??0)+'px';panel.style.top=top+(vp?.offsetTop??0)+'px';
++    }
++    function leaveSoon() {
++        clearTimeout(closeTimer);closeTimer=win.setTimeout(()=>{
++            if (!anchor || !panel) {close();return;}
++            if (hasDialog() || anchor.matches(':hover') || panel.matches(':hover') || contains(anchor,doc.activeElement) || contains(panel,doc.activeElement)) return;
++            close();
++        },220);
++    }
++    async function open(card,manual=false,source=null) {
++        if (!bridge.active() || signal.aborted || hasDialog() || (!manual && (scrolling || blocked===card))) return;
++        if (card===anchor && panel) {if(manual)panel.querySelector('button')?.focus();return;}
++        close();anchor=card;anchorId=card.dataset.id;returnFocus=source||card.querySelector('a,button')||card;focusLaunch=manual;
++        work=new AbortController();const ticket=work;
++        const item=await bridge.getCardMetadata(card,ticket.signal);
++        if (ticket.signal.aborted || work!==ticket) return;
++        if (!item || !valid()) {close();return;}
++        const node=element(doc,'section','jfgl-card-preview');panel=node;node.setAttribute('role','region');node.setAttribute('aria-label',`Preview: ${item.name||'Title'}`);
++        const dismiss=button(doc,'Close preview');dismiss.classList.add('jfgl-preview-close');node.append(dismiss);
++        const art=bridge.getArtwork(item.id,{anchor:card,maxWidth:720}) ?? bridge.getArtwork(item.id,{anchor:card,type:'Primary',maxWidth:480});
++        if(art){const image=element(doc,'img','jfgl-preview-art');image.alt='';image.referrerPolicy='no-referrer';image.src=art.url;node.append(image);}
++        const info=element(doc,'div','jfgl-preview-info');info.append(element(doc,'h3','jfgl-preview-title',item.name||'Title'));
++        if(facts(item))info.append(element(doc,'p','jfgl-preview-facts',facts(item)));
++        if(item.positionTicks>0)info.append(element(doc,'p','jfgl-preview-facts',`Resume at ${Math.floor(item.positionTicks/600000000)} min`));
++        if(item.overview)info.append(element(doc,'p','jfgl-preview-overview',item.overview));
++        const row=element(doc,'div','jfgl-preview-actions');
++        offActions=bindSurface?.(node);if(!offActions){close();return;}
++        for(const [label,action] of [[item.positionTicks>0?'Resume':'Play',item.positionTicks>0?'resume':'play'],['Details','details'],['More','more']]){
++            const btn=button(doc,label,action==='play'||action==='resume');
++            if(bridge.bindAction(btn,item.id,action,card))row.append(btn);
++        }
++        if(item.favorite!==null){
++            let favorite=item.favorite;const fav=button(doc,favorite?'Favourited':'Favourite');fav.setAttribute('aria-pressed',String(favorite));
++            fav.addEventListener('click',async()=>{if(!valid()||work!==ticket)return;fav.disabled=true;const result=await bridge.setCardFavorite(card,!favorite);if(ticket.signal.aborted)return;fav.disabled=false;if(result===null){fav.textContent='Retry favourite';return;}favorite=result;fav.textContent=favorite?'Favourited':'Favourite';fav.setAttribute('aria-pressed',String(favorite));},{signal:ticket.signal});row.append(fav);
++        }
++        info.append(row);node.append(info);doc.body.append(node);
++        triggers.get(card)?.setAttribute('aria-expanded','true');
++        dismiss.addEventListener('click',()=>close({restore:true,suppress:true}),{signal:ticket.signal});
++        node.addEventListener('pointerenter',()=>clearTimeout(closeTimer),{signal:ticket.signal});node.addEventListener('pointerleave',leaveSoon,{signal:ticket.signal});
++        node.addEventListener('focusout',leaveSoon,{signal:ticket.signal});
++        node.addEventListener('click',e=>{if(e.target.closest('[data-action="play"],[data-action="resume"],[data-action="link"]'))win.setTimeout(()=>{if(work===ticket)close();},0);},{signal:ticket.signal});
++        if(flags.palette && art){paletteScope=createPaletteScope(node);const small=bridge.getArtwork(item.id,{anchor:card,type:art.type,maxWidth:96});if(small)void paletteScope.apply({key:JSON.stringify([bridge.account.id,item.id,small.type,small.revision]),url:small.url,active:()=>!ticket.signal.aborted&&valid()});}
++        place();if(focusLaunch)dismiss.focus({preventScroll:true});
++    }
++    function safeOpen(card,manual,source){void open(card,manual,source).catch(()=>close());}
++    function clearTvTrigger(){tvTrigger?.remove();tvTrigger=null;tvAnchor=null;tvReturn=null;}
++    function showTvTrigger(card,source){
++        if(tvAnchor===card && tvTrigger)return;
++        clearTvTrigger();tvAnchor=card;tvReturn=source;
++        tvTrigger=button(doc,'Preview');tvTrigger.classList.add('jfgl-tv-preview-trigger');
++        tvTrigger.setAttribute('aria-label',`Preview ${card.getAttribute('aria-label')||'title'}`);
++        const rect=card.getBoundingClientRect();tvTrigger.style.left=clamp(rect.left+8,8,Math.max(8,win.innerWidth-108))+'px';
++        tvTrigger.style.top=clamp(rect.top+8,8,Math.max(8,win.innerHeight-52))+'px';
++        tvTrigger.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(tvAnchor)safeOpen(tvAnchor,true,tvReturn);},{signal:life.signal});
++        card.parentElement.append(tvTrigger);
++    }
++    function decorate(card){
++        if(triggers.has(card)||!eligible(card)||card.matches('button,a'))return;
++        const box=card.querySelector('.cardScalable');if(!box)return;
++        const btn=button(doc,'Preview');btn.classList.add('jfgl-preview-trigger');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label',`Preview ${card.querySelector('.cardImageContainer')?.getAttribute('aria-label')||'title'}`);
++        box.append(btn);triggers.set(card,btn);
++    }
++    function scan(node){if(node.nodeType!==1)return;if(node.matches(selector))decorate(node);node.querySelectorAll(selector).forEach(decorate);}
++    scan(root);
++    const observer=new win.MutationObserver(records=>{
++        if(anchor&&!valid())close();
++        if(tvAnchor&&(!tvAnchor.isConnected||!root.contains(tvAnchor)))clearTvTrigger();
++        for(const [card,btn] of triggers)if(!card.isConnected||!root.contains(card)||!btn.isConnected||!eligible(card)){btn.remove();triggers.delete(card);}
++        for(const record of records){if(record.type==='attributes'){const card=record.target.closest(selector);if(card)decorate(card);}else for(const n of record.addedNodes)scan(n);}
++    });
++    observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-id','data-type','data-serverid']});
++    listen(root,'click',e=>{const btn=e.target.closest?.('.jfgl-preview-trigger');const card=eligible(btn);if(!btn||!card||triggers.get(card)!==btn)return;e.stopImmediatePropagation();e.preventDefault();if(!scrolling)safeOpen(card,true,btn);},{capture:true});
++    listen(root,'pointerover',e=>{const card=eligible(e.target);if(!card||!isFine()||e.pointerType==='touch'||contains(card,e.relatedTarget)||scrolling)return;clearTimeout(hoverTimer);if(blocked===card)return;if(anchor&&anchor!==card)close();hoverTimer=win.setTimeout(()=>safeOpen(card,false),320);});
++    listen(root,'pointerout',e=>{const card=eligible(e.target);if(!card||contains(card,e.relatedTarget))return;clearTimeout(hoverTimer);if(blocked===card)blocked=null;if(anchor===card){if(!panel){close();return;}leaveSoon();}});
++    listen(doc,'pointerdown',e=>{if(panel&&!contains(panel,e.target)&&!contains(anchor,e.target)&&!hasDialog())close({suppress:true});},{capture:true});
++    listen(doc,'focusin',e=>{
++        if(panel&&!contains(panel,e.target)&&!contains(anchor,e.target))leaveSoon();
++        const card=eligible(e.target);
++        if(card?.matches('button'))showTvTrigger(card,e.target);
++        else if(!contains(tvTrigger,e.target)&&!contains(panel,e.target))clearTvTrigger();
++    });
++    listen(doc,'keydown',e=>{if(hasDialog())return;if(panel&&['Escape','BrowserBack'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();close({restore:true,suppress:true});return;}const card=eligible(e.target);if(card&&e.key==='F2'){e.preventDefault();e.stopPropagation();safeOpen(card,true,e.target);}}, {capture:true});
++    listen(doc,'command',e=>{if(panel&&!hasDialog()&&e.detail?.command==='back'){e.preventDefault();e.stopImmediatePropagation();close({restore:true,suppress:true});}},{capture:true});
++    listen(doc,'scroll',e=>{if(contains(panel,e.target))return;scrolling=true;close();clearTvTrigger();clearTimeout(scrollTimer);scrollTimer=win.setTimeout(()=>scrolling=false,160);},{capture:true,passive:true});
++    listen(win,'resize',()=>{if(panel)place();});if(win.visualViewport)listen(win.visualViewport,'resize',()=>{if(panel)place();});
++    onCleanup(()=>{life.abort();observer.disconnect();clearTimeout(scrollTimer);close();clearTvTrigger();for(const btn of triggers.values())btn.remove();triggers.clear();});
++}
+diff --git a/src/jfgl/theme.css b/src/jfgl/theme.css
+new file mode 100644
+--- /dev/null
++++ b/src/jfgl/theme.css
+@@ -0,0 +1,927 @@
++/* 00-tokens.css */
++/* Jellyfin Web classic Dark. Shared values for the foundation and later modules. */
++:root {
++    --jfgl-bg: #090b10;
++    --jfgl-surface: #161b23;
++    --jfgl-text: #f6f8fc;
++    --jfgl-muted: #bec7d4;
++    --jfgl-accent: #b9d6ff;
++
++    --jfgl-glass-art-fill: rgba(9, 11, 16, 0.74);
++    --jfgl-glass-art-rim: rgba(255, 255, 255, 0.18);
++    --jfgl-glass-art-top: rgba(255, 255, 255, 0.24);
++    --jfgl-glass-art-filter: blur(20px) saturate(125%);
++    --jfgl-glass-quiet-fill: rgba(22, 27, 35, 0.82);
++    --jfgl-glass-quiet-rim: rgba(255, 255, 255, 0.09);
++    --jfgl-glass-quiet-top: rgba(255, 255, 255, 0.13);
++    --jfgl-glass-quiet-filter: blur(8px);
++    --jfgl-glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
++    --jfgl-control-edge: #a9b6c9;
++
++    --jfgl-font: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
++    --jfgl-type-body: 1rem;
++    --jfgl-type-meta: 0.875rem;
++    --jfgl-type-heading: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
++    --jfgl-radius-card: 0.75rem;
++    --jfgl-radius-panel: 1.25rem;
++    --jfgl-radius-pill: 999px;
++    --jfgl-space-unit: 0.25rem;
++    --jfgl-space-shelf: clamp(2rem, 1.6rem + 0.8vw, 2.75rem);
++    --jfgl-space-gutter: clamp(1rem, 4.45vw, 5rem);
++
++    --jfgl-focus: var(--jfgl-accent);
++    --jfgl-focus-outer: var(--jfgl-bg);
++    --jfgl-focus-width: 3px;
++    --jfgl-focus-offset: 2px;
++    --jfgl-motion-control: 150ms;
++    --jfgl-motion-expand: 210ms;
++    --jfgl-motion-art: 450ms;
++}
++
++html.layout-tv {
++    --jfgl-focus-width: 4px;
++}
++
++@media (prefers-reduced-motion: reduce) {
++    :root {
++        --jfgl-motion-control: 0ms;
++        --jfgl-motion-expand: 0ms;
++        --jfgl-motion-art: 0ms;
++    }
++}
++
++/* 01-foundation.css */
++/* Set type on the detail content container. Icons retain their own font rule. */
++.itemDetailPage .mainDetailButtons > button.detailButton .detailButton-content {
++    font-family: var(--jfgl-font);
++}
++
++#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
++    font-family: var(--jfgl-font);
++}
++
++.itemDetailPage .mainDetailButtons > button.detailButton:focus,
++#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled:focus {
++    outline: var(--jfgl-focus-width) solid var(--jfgl-focus);
++    outline-offset: var(--jfgl-focus-offset);
++    box-shadow:
++        0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer),
++        var(--jfgl-control-shadow, 0 0 0 transparent);
++}
++
++.itemDetailPage .mainDetailButtons > button.detailButton:focus {
++    /* Jellyfin's emby-button suppresses its outline with !important. */
++    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
++}
++
++@media (prefers-reduced-motion: reduce) {
++    .itemDetailPage .mainDetailButtons > button.detailButton,
++    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
++        transition-duration: var(--jfgl-motion-control);
++    }
++}
++
++/* 02-glass.css */
++/* Start with a solid surface on each eligible control. */
++:where(.itemDetailPage .mainDetailButtons > button:enabled).detailButton,
++#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled {
++    --jfgl-control-rim: var(--jfgl-glass-quiet-rim);
++    --jfgl-control-top: var(--jfgl-glass-quiet-top);
++    --jfgl-control-shadow:
++        inset 0 1px 0 var(--jfgl-control-top),
++        inset 0 0 0 1px var(--jfgl-control-rim),
++        0 0 0 1px var(--jfgl-active-edge, var(--jfgl-control-edge)),
++        0 0 0 2px var(--jfgl-focus-outer),
++        var(--jfgl-glass-shadow);
++    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
++    box-shadow: var(--jfgl-control-shadow);
++    color: var(--jfgl-text);
++    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
++    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
++}
++
++.itemDetailPage .mainDetailButtons > button.detailButton:enabled {
++    border-radius: var(--jfgl-radius-card);
++}
++
++.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled {
++    border-radius: var(--jfgl-radius-pill);
++}
++
++.dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
++    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
++    border-radius: var(--jfgl-radius-panel);
++    box-shadow:
++        inset 0 1px 0 var(--jfgl-glass-quiet-top),
++        inset 0 0 0 1px var(--jfgl-glass-quiet-rim),
++        var(--jfgl-glass-shadow);
++    color: var(--jfgl-text);
++    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
++    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
++}
++
++@media (hover: hover) {
++    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.show-focus:focus) {
++        --jfgl-active-edge: var(--jfgl-accent);
++        color: var(--jfgl-accent);
++    }
++}
++
++@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
++    .itemDetailPage .mainDetailButtons > button.detailButton:enabled,
++    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled,
++    .dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
++        --jfgl-active-fill: var(--jfgl-glass-quiet-fill);
++        --jfgl-active-filter: var(--jfgl-glass-quiet-filter);
++    }
++
++    /* Use the loaded local or shared artwork state exposed by the classic view. */
++    .itemDetailPage:has(> .itemBackdrop[style*="background-image"]) .mainDetailButtons > button.detailButton:enabled,
++    html:has(.backdropImage.displayingBackdropImage) .itemDetailPage .mainDetailButtons > button.detailButton:enabled {
++        --jfgl-active-fill: var(--jfgl-glass-art-fill);
++        --jfgl-active-filter: var(--jfgl-glass-art-filter);
++        --jfgl-control-rim: var(--jfgl-glass-art-rim);
++        --jfgl-control-top: var(--jfgl-glass-art-top);
++    }
++}
++
++/*
++ * For a CSS-only low-effects choice, append this rule after the bundle:
++ * :root {
++ *     --jfgl-solid-fill: var(--jfgl-surface);
++ *     --jfgl-filter-override: none;
++ * }
++ */
++html[data-jfgl-effects="low"] {
++    --jfgl-solid-fill: var(--jfgl-surface);
++    --jfgl-filter-override: none;
++}
++
++@media (prefers-reduced-transparency: reduce) {
++    :root {
++        --jfgl-solid-fill: var(--jfgl-surface);
++        --jfgl-filter-override: none;
++    }
++}
++
++@media (forced-colors: active) {
++    :root {
++        --jfgl-solid-fill: Canvas;
++        --jfgl-filter-override: none;
++        --jfgl-focus: Highlight;
++    }
++
++    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(:focus) {
++        /* The stock emby-button rule also suppresses non-focus outlines. */
++        outline: 1px solid ButtonText !important;
++    }
++}
++
++/* 10-shell.css */
++/* Classic header decoration follows the stock rows and Headroom transform. */
++.skinHeader.skinHeader-withBackground {
++    background: transparent;
++    color: var(--jfgl-text);
++}
++
++.skinHeader.skinHeader-withBackground::before {
++    content: "";
++    position: absolute;
++    inset: var(--jfgl-header-inset-top, 0px) var(--jfgl-header-inset-side, 0px) 0;
++    z-index: -1;
++    pointer-events: none;
++    background-color: var(--jfgl-solid-fill, var(--jfgl-header-fill, var(--jfgl-surface)));
++    border-radius: var(--jfgl-header-radius, 0);
++    box-shadow:
++        inset 0 1px 0 var(--jfgl-header-top, var(--jfgl-glass-quiet-top)),
++        inset 0 0 0 1px var(--jfgl-header-rim, var(--jfgl-glass-quiet-rim)),
++        var(--jfgl-glass-shadow);
++    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
++    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
++}
++
++@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
++    .skinHeader.skinHeader-withBackground {
++        --jfgl-header-fill: var(--jfgl-glass-quiet-fill);
++        --jfgl-header-filter: var(--jfgl-glass-quiet-filter);
++    }
++
++    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
++        .backdropImage.displayingBackdropImage,
++        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
++    ) .skinHeader.skinHeader-withBackground {
++        --jfgl-header-fill: var(--jfgl-glass-art-fill);
++        --jfgl-header-filter: var(--jfgl-glass-art-filter);
++        --jfgl-header-top: var(--jfgl-glass-art-top);
++        --jfgl-header-rim: var(--jfgl-glass-art-rim);
++    }
++}
++
++@media (min-width: 60em) and (min-height: 32em) {
++    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
++        .backdropImage.displayingBackdropImage,
++        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
++    ) .skinHeader.skinHeader-withBackground {
++        --jfgl-header-inset-side: clamp(0.75rem, 4.45vw, 4rem);
++        --jfgl-header-inset-top: 0.25rem;
++        --jfgl-header-radius: var(--jfgl-radius-panel);
++        padding-left: max(env(safe-area-inset-left), calc(var(--jfgl-header-inset-side) + 0.5em));
++        padding-right: max(env(safe-area-inset-right), calc(var(--jfgl-header-inset-side) + 0.5em));
++    }
++}
++
++.mainDrawer {
++    background-color: var(--jfgl-surface);
++    color: var(--jfgl-text);
++}
++
++.skinHeader .emby-tab-button:enabled {
++    color: var(--jfgl-muted);
++}
++
++.skinHeader .emby-tab-button-active:enabled,
++.skinHeader .emby-tab-button:enabled:hover {
++    color: var(--jfgl-text);
++}
++
++.skinHeader .emby-tab-button-active,
++.mainDrawer .navMenuOption-selected .navMenuOptionText {
++    text-decoration: underline;
++    text-decoration-thickness: 2px;
++    text-underline-offset: 0.22em;
++}
++
++.skinHeader .headerButton:focus,
++.skinHeader .emby-tab-button:focus,
++.mainDrawer .navMenuOption:focus {
++    /* Stock button styles suppress their outlines with !important. */
++    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
++    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
++    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
++}
++
++@media (pointer: coarse) {
++    html.layout-mobile .skinHeader.skinHeader-withBackground .headerTop {
++        padding-block: 0.25em;
++    }
++
++    html.layout-mobile .skinHeader button.headerButton,
++    html.layout-mobile .skinHeader .emby-tab-button,
++    html.layout-mobile .mainDrawer .navMenuOption {
++        box-sizing: border-box;
++        min-block-size: 44px;
++        min-inline-size: 44px;
++    }
++
++    html.layout-mobile .skinHeader button.headerButton {
++        justify-content: center;
++        margin-inline: 0;
++    }
++
++    html.layout-mobile .skinHeader .headerLeft {
++        min-inline-size: min(88px, 100%);
++    }
++
++    html.layout-mobile .skinHeader .headerRight {
++        min-inline-size: 0;
++        justify-content: flex-start;
++        justify-content: safe flex-end;
++        overflow-x: auto;
++        scrollbar-width: none;
++    }
++
++    html.layout-mobile .skinHeader .headerRight::-webkit-scrollbar {
++        display: none;
++    }
++}
++
++@media (prefers-reduced-motion: reduce) {
++    .skinHeader.headroom,
++    .skinHeader .headerButton,
++    .skinHeader .emby-tab-button {
++        transition-duration: var(--jfgl-motion-control);
++    }
++}
++
++@media (forced-colors: active) {
++    .skinHeader.skinHeader-withBackground::before {
++        border-block-end: 1px solid CanvasText;
++    }
++}
++
++/* 11-access.css */
++/* Neutral pre-authentication surfaces. The server must disable its splash
++   separately to prevent the browser requesting the splash image. */
++html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) {
++    background-color: var(--jfgl-bg);
++}
++
++html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backdropContainer {
++    visibility: hidden;
++}
++
++html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backgroundContainer {
++    background: var(--jfgl-bg);
++}
++
++:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide) {
++    background-color: var(--jfgl-bg);
++    background-image: radial-gradient(ellipse at 50% 0%, var(--jfgl-surface), transparent 72%);
++    color: var(--jfgl-text);
++    scroll-padding-block: max(1rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
++}
++
++#loginPage .manualLoginForm,
++#forgotPasswordPage .forgotPasswordForm,
++.forgotPasswordPinPage .forgotPasswordPinForm {
++    max-width: 28rem;
++    width: 100%;
++    margin-inline: auto;
++    box-sizing: border-box;
++    padding: clamp(0.75rem, 3vw, 1.5rem);
++    border-radius: var(--jfgl-radius-panel);
++    background: var(--jfgl-surface);
++    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), inset 0 0 0 1px var(--jfgl-glass-quiet-rim), var(--jfgl-glass-shadow);
++    color: var(--jfgl-text);
++}
++
++:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
++    color: var(--jfgl-text);
++    background-color: var(--jfgl-bg);
++    box-shadow: inset 0 0 0 1px var(--jfgl-control-edge);
++    border-radius: var(--jfgl-radius-card);
++    scroll-margin-block: 5rem;
++}
++
++:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
++    /* Stock emby buttons suppress outlines with !important. */
++    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
++    outline-offset: var(--jfgl-focus-offset);
++    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
++}
++
++/* The native manual and alternate sign-in actions live in separate containers. */
++#loginPage .readOnlyContent {
++    max-inline-size: 28rem;
++}
++
++#loginPage .loginDisclaimer,
++#loginPage h1,
++#forgotPasswordPage h1 {
++    overflow-wrap: anywhere;
++}
++
++#loginPage .loginDisclaimer {
++    color: var(--jfgl-muted);
++    line-height: 1.5;
++}
++
++:is(#loginPage, #forgotPasswordPage, .forgotPasswordPinPage) button.raised.block:enabled {
++    border-radius: var(--jfgl-radius-pill);
++    white-space: normal;
++    overflow-wrap: anywhere;
++    min-block-size: 2.75rem;
++}
++
++#loginPage .manualLoginForm button.button-submit:enabled {
++    background-color: var(--jfgl-text);
++    color: var(--jfgl-bg);
++    font-weight: 650;
++}
++
++#loginPage .manualLoginForm button.button-submit:enabled:is(:hover, :focus) {
++    background-color: var(--jfgl-accent);
++}
++
++/* Retain native user avatars and actions without adding media information. */
++#loginPage #divUsers .card .cardBox,
++#selectServerPage .servers .card .cardBox {
++    border-radius: var(--jfgl-radius-card);
++}
++
++#loginPage #divUsers .cardText,
++#selectServerPage .servers .cardText {
++    white-space: normal;
++    overflow-wrap: anywhere;
++}
++
++#quickConnectPreferencesPage .quickConnectError,
++#forgotPasswordPage .fieldDescription {
++    overflow-wrap: anywhere;
++}
++
++#quickConnectAlert,
++html:has(#loginPage.page:not(.hide)) .toast {
++    color: var(--jfgl-text);
++    background-color: var(--jfgl-surface);
++}
++
++@media (pointer: coarse), (max-width: 40em) {
++    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, select, input:not([type="checkbox"])) {
++        min-height: 44px;
++        min-width: 44px;
++    }
++
++    #loginPage .checkboxContainer {
++        min-block-size: 44px;
++    }
++
++    #loginPage .manualLoginForm {
++        padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
++    }
++
++    #loginPage .manualLoginForm input,
++    #forgotPasswordPage .forgotPasswordForm input,
++    .forgotPasswordPinPage .forgotPasswordPinForm input {
++        font-size: max(1rem, 16px);
++    }
++}
++
++@media (forced-colors: active) {
++    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
++        /* Match the override of the stock outline reset in forced colours. */
++        outline-color: Highlight !important;
++    }
++}
++
++/* 12-controls.css */
++/* Classic shared controls. Leave native layout, visibility and state colours in place. */
++:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
++    font-family: var(--jfgl-font);
++    border-radius: var(--jfgl-radius-card);
++    background-color: var(--jfgl-surface);
++}
++
++/* Stock emby inputs, selects and buttons suppress outlines with !important.
++   Restore the focus indicator for keyboard and directional navigation. */
++:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
++:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
++    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
++    outline-offset: var(--jfgl-focus-offset);
++    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
++}
++
++:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) button[is="emby-button"]:enabled {
++    border-radius: var(--jfgl-radius-card);
++    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-rim);
++}
++
++:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem {
++    border-radius: var(--jfgl-radius-card);
++}
++
++/* Preserve native dialog positioning and scrolling, including fixed-size sheets. */
++:where(body:not(.dashboardDocument)) .dialogContainer > .dialog.actionSheet.opened {
++    background-color: var(--jfgl-surface);
++    border-radius: var(--jfgl-radius-panel);
++    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
++}
++
++:where(body:not(.dashboardDocument)) .toastContainer .toast {
++    background-color: var(--jfgl-surface);
++    color: var(--jfgl-text);
++    border-radius: var(--jfgl-radius-card);
++    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
++}
++
++/* Keep error colours supplied by Jellyfin and expose invalid fields by shape. */
++:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input, select)[aria-invalid="true"] {
++    border-style: dashed;
++    border-width: 2px;
++}
++
++/* Decorate the loading surface without changing spinner visibility or animation. */
++:where(body:not(.dashboardDocument)) .docspinner.mdl-spinner {
++    border-radius: 50%;
++    box-shadow: 0 0 0 8px var(--jfgl-surface), 0 0 0 9px var(--jfgl-control-edge);
++    background-color: var(--jfgl-surface);
++}
++
++@media (pointer: coarse) {
++    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(button[is="emby-button"], input[is="emby-input"], select[is="emby-select"]):enabled,
++    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled {
++        min-height: 44px;
++        min-width: 44px;
++    }
++}
++
++/* Override the authored focus colour with the system highlight in forced colours. */
++@media (forced-colors: active) {
++    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
++    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
++        outline-color: Highlight !important;
++    }
++}
++
++/* 20-home.css */
++/* The feature and the native Home shelves can share this inset. */
++#indexPage.homePage #homeTab {
++    --jfgl-home-gutter: max(
++        var(--jfgl-space-gutter),
++        env(safe-area-inset-left, 0px),
++        env(safe-area-inset-right, 0px)
++    );
++    --jfgl-home-card-gap: 1rem;
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection:has(> :is(.sectionTitle-cards, .sectionTitleContainer-cards)) {
++    margin-block-end: var(--jfgl-space-shelf);
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) {
++    margin-block: 0;
++    padding-block: 0 0.375rem;
++    padding-inline: var(--jfgl-home-gutter);
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) .sectionTitle,
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitle-cards {
++    color: var(--jfgl-text);
++    font-size: var(--jfgl-type-heading);
++    line-height: 1.2;
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitleContainer-cards .sectionTitleTextButton {
++    padding-inline-start: 0;
++}
++
++@media (max-width: 42em) {
++    #indexPage.homePage #homeTab {
++        --jfgl-home-card-gap: 0.75rem;
++    }
++}
++
++/* 21-shelves.css */
++/* Match the heading inset at the native scroll frame or wrapping grid. */
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is([is="emby-scroller"], .itemsContainer.vertical-wrap) {
++    padding-inline: var(--jfgl-home-gutter);
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] {
++    scroll-padding-inline: var(--jfgl-home-gutter);
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer > .card > .cardBox {
++    margin-inline: 0 var(--jfgl-home-card-gap);
++}
++
++/* Jellyfin already supplies a 16:9 padder for these video cards. Both
++   playback shelves share this monitor; their identities and order stay native. */
++html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] > .itemsContainer.scrollSlider[data-monitor="videoplayback,markplayed"] > .overflowBackdropCard {
++    inline-size: calc((100vw - var(--jfgl-home-gutter) - var(--jfgl-home-gutter)) / var(--jfgl-home-video-span, 4.25));
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card :is(.cardText, .cardText > .textActionButton) {
++    /* Stock centered card labels use !important, including the title action. */
++    text-align: start !important;
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-secondary {
++    color: var(--jfgl-muted);
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-first {
++    color: var(--jfgl-text);
++    font-weight: 600;
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBar {
++    background-color: var(--jfgl-bg);
++}
++
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBarForeground:not(.itemProgressBarForeground-recording) {
++    background-color: var(--jfgl-accent);
++}
++
++/* Keep focus visible inside painted card bounds and the native scroll frame. */
++#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is(.card:focus-visible .cardContent, .cardContent:focus-visible) {
++    /* The stock card content explicitly clears its outline with !important. */
++    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
++    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
++    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
++}
++
++@media (max-width: 68em) {
++    #indexPage.homePage #homeTab {
++        --jfgl-home-video-span: 3.25;
++    }
++}
++
++@media (max-width: 50em) {
++    #indexPage.homePage #homeTab {
++        --jfgl-home-video-span: 2.25;
++    }
++}
++
++@media (max-width: 42em) {
++    #indexPage.homePage #homeTab {
++        --jfgl-home-video-span: 1.24;
++    }
++}
++
++/* 30-feature.css */
++/* Project-owned feature only. Native shelves never depend on this module. */
++jfgl-feature[hidden], jfgl-feature [hidden] { display: none !important; }
++jfgl-feature {
++    position: relative; display: grid; isolation: isolate; overflow: hidden;
++    min-block-size: clamp(22rem, 58vh, 33rem); align-items: end;
++    margin-block-end: 1rem; background: var(--jfgl-bg); color: var(--jfgl-text);
++}
++.jfgl-feature-art, .jfgl-feature-video, .jfgl-feature-fade {
++    position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none;
++}
++.jfgl-feature-art, .jfgl-feature-video { object-fit: cover; object-position: center 35%; }
++.jfgl-feature-video { opacity: 0; transition: opacity var(--jfgl-motion-art); }
++jfgl-feature[data-jfgl-preview="playing"] .jfgl-feature-video { opacity: 1; }
++.jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%), linear-gradient(90deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
++:dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%),linear-gradient(270deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
++.jfgl-feature-content { position: relative; padding: 4rem var(--jfgl-home-gutter,var(--jfgl-space-gutter)) 2rem; max-inline-size: 34rem; }
++.jfgl-feature-title { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.08; margin: 0 0 .75rem; overflow-wrap: anywhere; }
++.jfgl-feature-logo { display: block; max-inline-size: 100%; max-block-size: 7rem; object-fit: contain; object-position: start center; }
++.jfgl-feature-facts { color: var(--jfgl-muted); font-size: var(--jfgl-type-meta); margin: .5rem 0; }
++.jfgl-feature-overview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; margin: .75rem 0; }
++.jfgl-feature-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block-start: 1rem; }
++.jfgl-button { font: inherit; font-weight: 600; min-block-size: 44px; padding: .65rem 1.1rem; border: 1px solid var(--jfgl-control-edge); border-radius: var(--jfgl-radius-pill); background: var(--jfgl-solid-fill,var(--jfgl-glass-art-fill)); color: var(--jfgl-text); cursor: pointer; }
++.jfgl-button.jfgl-primary { background: var(--jfgl-text); color: var(--jfgl-bg); }
++.jfgl-button:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 3px; box-shadow: 0 0 0 2px var(--jfgl-bg); }
++.jfgl-button:disabled { opacity: .7; cursor: default; }
++@supports (backdrop-filter: blur(1px)) { .jfgl-button:not(.jfgl-primary) { backdrop-filter: var(--jfgl-filter-override,var(--jfgl-glass-art-filter)); } }
++@media (max-width: 48em) {
++    jfgl-feature { min-block-size: 23rem; }
++    .jfgl-feature-content { padding-block: 8rem 1rem; max-inline-size: none; }
++    .jfgl-feature-fade, :dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg) 12%,rgba(9,11,16,.94) 40%,transparent 85%); }
++    .jfgl-feature-overview { display: none; }
++}
++@media (max-height: 45em) and (min-width: 48.01em) { jfgl-feature { min-block-size: 20rem; } .jfgl-feature-content { padding-block: 2rem 1rem; } }
++@media (forced-colors: active) { .jfgl-button { border: 1px solid ButtonText; } .jfgl-button:focus-visible { outline-color: Highlight; } }
++.jfgl-feature-art { z-index: 0; }
++.jfgl-feature-video { z-index: 1; }
++.jfgl-feature-fade { z-index: 2; }
++.jfgl-feature-content { z-index: 3; }
++
++/* 31-palette.css */
++/* A small surface-local wash; reading text and progress/status colours stay neutral. */
++#homeTab jfgl-feature::after {
++    content: ""; position: absolute; inset: auto 0 0; block-size: 24%; z-index: 2; pointer-events: none;
++    background: linear-gradient(0deg,var(--jfgl-wash,transparent),transparent);
++}
++#indexPage.homePage #homeTab > .sections { background-image: linear-gradient(180deg,var(--jfgl-wash,transparent),transparent 16rem); }
++.itemDetailPage .detailRibbon { background-image: linear-gradient(0deg,var(--jfgl-wash,transparent),transparent 100%); }
++.jfgl-button:not(.jfgl-primary):hover { border-color: var(--jfgl-accent); }
++.jfgl-button:focus-visible { outline-color: var(--jfgl-accent); }
++@media (forced-colors: active) { #homeTab jfgl-feature::after { display: none; } .jfgl-button:focus-visible { outline-color: Highlight; } }
++
++/* 40-cards.css */
++/* Preserve native card geometry, progress and existing actions. */
++.card:is([data-type="Movie"],[data-type="Series"]) .cardImageContainer { border-radius: var(--jfgl-radius-card); }
++.card:is([data-type="Movie"],[data-type="Series"]):focus-within .cardImageContainer { box-shadow: 0 0 0 2px var(--jfgl-bg), 0 0 0 5px var(--jfgl-focus); }
++.cardScalable:has(> .jfgl-preview-trigger) { position: relative; }
++.jfgl-preview-trigger { position:absolute; inset-block-start:.35rem; inset-inline-start:.35rem; z-index:4; opacity:0; font-size:.75rem; padding:.35rem .6rem; min-block-size:44px; }
++.card:hover .jfgl-preview-trigger,.card:focus-within .jfgl-preview-trigger,.jfgl-preview-trigger:focus { opacity:1; }
++@media (hover:none),(pointer:coarse) { .jfgl-preview-trigger { opacity:1; } }
++.jfgl-card-preview { position:fixed; z-index:10000; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; border:1px solid var(--jfgl-control-edge); border-radius:var(--jfgl-radius-panel); background:var(--jfgl-surface); color:var(--jfgl-text); box-shadow:0 16px 56px rgba(0,0,0,.65); animation:jfgl-card-in var(--jfgl-motion-expand) ease-out; }
++@keyframes jfgl-card-in { from { opacity:0; transform:scale(.98); } to { opacity:1;transform:none; } }
++.jfgl-preview-art { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
++.jfgl-preview-close { position:absolute; inset-block-start:.5rem;inset-inline-end:.5rem;z-index:1; }
++.jfgl-preview-info { padding:1rem; background-image:linear-gradient(0deg,var(--jfgl-wash,transparent),transparent); }
++.jfgl-preview-title { font-size:1.25rem; line-height:1.2; overflow-wrap:anywhere; margin:0 0 .5rem; }
++.jfgl-preview-facts { color:var(--jfgl-muted); font-size:var(--jfgl-type-meta);margin:.4rem 0; }
++.jfgl-preview-overview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;line-height:1.5; }
++.jfgl-preview-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
++.jfgl-preview-actions .jfgl-button { font-size:.85rem;padding:.5rem .8rem; }
++.jfgl-card-preview:not(:has(.jfgl-preview-art)) .jfgl-preview-close { position:static;margin:.5rem .5rem 0; }
++@media (forced-colors:active) { .jfgl-card-preview {border:2px solid CanvasText;} }
++.jfgl-tv-preview-trigger { position:fixed; z-index:9000; min-block-size:44px; font-size:.85rem; }
++
++/* 50-library.css */
++/* Paint native library surfaces without changing card or virtual-grid measurements. */
++.libraryPage:not(.itemDetailPage) :is(.sectionTitle,.pageTitle) {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.025em;color:var(--jfgl-text)}
++.libraryPage:not(.itemDetailPage) .cardBox .cardScalable {border-radius:var(--jfgl-radius-card);box-shadow:0 3px 12px #0004}
++.libraryPage:not(.itemDetailPage) .cardText-secondary {color:var(--jfgl-muted)}
++.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging) button {border-radius:var(--jfgl-radius-pill);transition:background-color var(--jfgl-motion-control)}
++.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging,.alphaPicker) button:focus-visible,
++.libraryPage:not(.itemDetailPage) .cardContent:focus-visible {outline:var(--jfgl-focus-width) solid var(--jfgl-focus)!important;outline-offset:-4px}
++.libraryPage:not(.itemDetailPage) .alphaPicker {background-color:var(--jfgl-glass-quiet-fill);border-radius:var(--jfgl-radius-card)}
++.libraryPage:not(.itemDetailPage) .noItemsMessage {color:var(--jfgl-muted);overflow-wrap:anywhere}
++@media(forced-colors:active){.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging,.alphaPicker) button:focus-visible,.libraryPage:not(.itemDetailPage) .cardContent:focus-visible{outline-color:Highlight!important}}
++
++/* 51-search.css */
++/* Retain SearchFields' native flex/TV alphabet input and native result groups. */
++#searchPage .searchFieldsInner {background:var(--jfgl-surface);border:1px solid var(--jfgl-control-edge);border-radius:var(--jfgl-radius-panel);padding:.4rem .8rem;gap:.6rem}
++#searchPage .searchFieldsInner:focus-within {border-color:var(--jfgl-focus);box-shadow:0 0 0 2px var(--jfgl-focus)}
++#searchPage .searchFieldsInner .inputContainer {min-inline-size:0}
++#searchPage #searchTextInput {font-family:var(--jfgl-font);color:var(--jfgl-text);background:transparent}
++#searchPage .searchfields-icon {color:var(--jfgl-muted)}
++.jfgl-search-clear {flex:none;min-block-size:44px;min-inline-size:44px;border:1px solid var(--jfgl-control-edge);border-radius:var(--jfgl-radius-pill);background:var(--jfgl-surface);color:var(--jfgl-text);cursor:pointer}
++.jfgl-search-clear:focus-visible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
++#searchPage .searchSuggestionsList .button-link {color:var(--jfgl-accent);overflow-wrap:anywhere}
++#searchPage .searchResults .sectionTitle {font-size:var(--jfgl-type-heading)}
++#searchPage .noItemsMessage,.jfgl-search-error {overflow-wrap:anywhere;color:var(--jfgl-muted)}
++@media(forced-colors:active){#searchPage .searchFieldsInner:focus-within,.jfgl-search-clear:focus-visible{outline:3px solid Highlight}}
++
++/* 60-details.css */
++/* Native detail artwork and banner preferences remain authoritative. */
++.itemDetailPage .itemBackdrop {box-shadow:inset 0 -6rem 5rem -2rem var(--jfgl-bg)}
++.itemDetailPage .detailRibbon {background-color:rgba(9,11,16,.83);background-image:linear-gradient(0deg,var(--jfgl-wash,transparent),transparent);box-shadow:0 -1px 0 #ffffff12,0 12px 34px #0003;color:var(--jfgl-text)}
++.itemDetailPage .detailLogo {filter:drop-shadow(0 2px 8px #000b)}
++.itemDetailPage .nameContainer {font-family:var(--jfgl-font);overflow-wrap:anywhere;min-inline-size:0}
++.itemDetailPage .itemMiscInfo {color:var(--jfgl-muted)}
++.itemDetailPage .detailImageContainer .cardScalable {border-radius:var(--jfgl-radius-card)}
++.itemDetailPage .mainDetailButtons > .detailButton:not(.hide) {border-radius:var(--jfgl-radius-pill);background-color:#242a34;box-shadow:inset 0 0 0 1px #ffffff24}
++.itemDetailPage .mainDetailButtons > .btnPlay:not(.hide) {background-color:var(--jfgl-accent);color:#090b10;box-shadow:0 3px 12px #0005;font-weight:650}
++.itemDetailPage .mainDetailButtons > .detailButton:not(.hide):focus {outline:3px solid var(--jfgl-focus)!important;outline-offset:3px}
++.itemDetailPage .detailSectionContent {color:var(--jfgl-text);line-height:1.55;overflow-wrap:anywhere}
++.itemDetailPage .detailSectionContent .tagline {font-weight:600;color:var(--jfgl-muted)}
++.itemDetailPage .detailSectionContent :is(.overview-expand,.itemExternalLinks .button-link) {color:var(--jfgl-accent)}
++.itemDetailPage .trackSelections:not(.hide) {flex-wrap:wrap;gap:.65rem}
++.itemDetailPage .trackSelectionFieldContainer {max-inline-size:100%;min-inline-size:0}
++.itemDetailPage .detailTrackSelect {max-inline-size:100%;background-color:var(--jfgl-surface);border-radius:var(--jfgl-radius-card)}
++.itemDetailPage .detailTrackSelect:enabled:focus,.itemDetailPage .overview-expand:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
++.itemDetailPage .detailVerticalSection .sectionTitle {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.02em}
++@media(max-width:50em){.itemDetailPage .mainDetailButtons:not(.hide){flex-wrap:wrap;gap:.35rem}.itemDetailPage .detailRibbon{background-color:rgba(9,11,16,.93)}.itemDetailPage .detailTrackSelect{max-inline-size:100%}}
++@media(forced-colors:active){.itemDetailPage .mainDetailButtons > .detailButton:not(.hide):focus,.itemDetailPage .detailTrackSelect:enabled:focus,.itemDetailPage .overview-expand:focus-visible{outline-color:Highlight!important}}
++
++/* 61-episodes.css */
++/* Native Next Up and season/episode lists: no CSS-driven ordering or hidden state. */
++.itemDetailPage .nextUpSection:not(.hide) {border-inline-start:3px solid var(--jfgl-accent);padding-inline-start:1rem;background:linear-gradient(90deg,var(--jfgl-wash,transparent),transparent 70%)}
++.itemDetailPage .nextUpSection .sectionTitle {color:var(--jfgl-text)}
++.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible,.moreFromSeasonSection) .listItem {border-radius:.5rem;border-color:#ffffff1c}
++.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItemImage {border-radius:.45rem}
++.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItemBodyText {overflow-wrap:anywhere}
++.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:focus-visible,
++.itemDetailPage .nextUpSection .cardContent:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
++@media(hover:hover){.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:hover{background-color:#ffffff0c}}
++@media(forced-colors:active){.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:focus-visible,.itemDetailPage .nextUpSection .cardContent:focus-visible{outline-color:Highlight!important}}
++
++/* 70-music.css */
++/* List view sizing and track columns are owned by Jellyfin. */
++.itemDetailPage :is(.lyricsContainer,#listChildrenCollapsible) .listItem-indexnumberleft,
++.itemDetailPage .listItemAside {font-variant-numeric:tabular-nums}
++.itemDetailPage .listGroupHeader {color:var(--jfgl-muted);font-weight:650}
++.itemDetailPage .lyricsContainer .lyricsLineContainer {font-family:var(--jfgl-font);line-height:1.65}
++.libraryPage .listItemImage {border-radius:.45rem}
++.libraryPage .listItem:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
++/* Reserve space only while the native footer is visibly holding a mini-player. */
++@supports selector(body:has(.nowPlayingBar)) {
++    body:has(.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden)) .libraryPage .padded-bottom-page {padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px))}
++}
++@media(forced-colors:active){.libraryPage .listItem:focus-visible{outline-color:Highlight!important}}
++
++/* 71-other-media.css */
++/* Guide paint only: don't change the shared timeline widths, row heights or positions. */
++.tvguide .tvGuideHeader {color:var(--jfgl-text);background-color:var(--jfgl-surface)}
++.tvguide .guide-channelHeaderCell {border-color:#ffffff24}
++.tvguide .guideProgramNameText {font-weight:500}
++.tvguide :is(.programCell,.guide-channelHeaderCell):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
++.tvguide .guideProgramIndicator {border-radius:.3rem}
++#channelsTab .cardImageContainer {background-size:contain}
++/* Other media inherit library paint, never a forced image shape or picture filter. */
++.libraryPage .listItemBodyText {font-family:var(--jfgl-font)}
++@media(forced-colors:active){.tvguide :is(.programCell,.guide-channelHeaderCell):focus-visible{outline-color:Highlight!important}}
++
++/* 80-player.css */
++/* Native controller owns visibility, transforms and transitionend. Never style video/canvas. */
++#videoOsdPage .videoOsdBottom-maincontrols:not(.hide):not(.videoOsdBottom-hidden) {background:linear-gradient(0deg,#090b10f5 0%,#090b10d9 48%,#090b1000 100%)}
++#videoOsdPage .osdControls .buttons button:not(.hide) {border-radius:var(--jfgl-radius-pill);background-color:#161b237d;box-shadow:inset 0 0 0 1px #ffffff17}
++#videoOsdPage .osdControls .buttons .btnPause:not(.hide) {background-color:#f6f8fc;color:#090b10}
++#videoOsdPage .osdTitle {font-family:var(--jfgl-font);font-weight:650;text-shadow:0 1px 6px #000}
++#videoOsdPage .osdTextContainer {font-variant-numeric:tabular-nums}
++#videoOsdPage :is(button,input[type=range]):focus-visible,.osdHeader button:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
++#videoOsdPage .videoOsdBottom-hidden {pointer-events:none}
++.osdHeader {--jfgl-header-fill:rgba(9,11,16,.88);--jfgl-header-filter:none;--jfgl-header-inset-side:0px;--jfgl-header-inset-top:0px;--jfgl-header-radius:0}
++@media(forced-colors:active){#videoOsdPage :is(button,input[type=range]):focus-visible,.osdHeader button:focus-visible{outline-color:Highlight!important}}
++html:not(.layout-tv) body:not(.dashboardDocument) .skinHeader.skinHeader-withBackground.osdHeader::before {inset:0;border-radius:0;background-color:#090b10d9;backdrop-filter:none;-webkit-backdrop-filter:none}
++
++/* 81-miniplayer.css */
++/* No changes to footer height, seek region, transform or transition completion. */
++.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden) {background-color:#161b23f5;box-shadow:0 -1px 0 #ffffff26,0 -8px 24px #0004;color:var(--jfgl-text)}
++.nowPlayingBar .nowPlayingImage {border-radius:.35rem}
++.nowPlayingBar .nowPlayingBarText {font-family:var(--jfgl-font)}
++.nowPlayingBar .nowPlayingBarCurrentTime {font-variant-numeric:tabular-nums;color:var(--jfgl-muted)}
++.nowPlayingBar .mediaButton {border-radius:var(--jfgl-radius-pill)}
++.nowPlayingBar :is(button,input[type=range]):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
++.nowPlayingBar-hidden {pointer-events:none}
++@media(forced-colors:active){.nowPlayingBar :is(button,input[type=range]):focus-visible{outline-color:Highlight!important}}
++
++/* 90-settings.css */
++/* Native user preferences, including the recovery controls. */
++.userPreferencesPage .settingsContainer :is(.sectionTitle,h2) {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.02em}
++.userPreferencesPage .settingsContainer :is(.fieldDescription,.MuiFormHelperText-root) {overflow-wrap:anywhere;line-height:1.5}
++#displayPreferencesPage #txtLocalCustomCss {background-color:var(--jfgl-surface);border-radius:.5rem;max-inline-size:100%;font-family:monospace}
++#displayPreferencesPage :is(#txtLocalCustomCss,#chkDisableCustomCss):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
++.userPreferencesPage .settingsContainer .MuiOutlinedInput-root:not(.Mui-disabled) {background-color:var(--jfgl-surface);border-radius:.5rem}
++.userPreferencesPage .settingsContainer .MuiButtonBase-root.Mui-focusVisible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
++@media(forced-colors:active){#displayPreferencesPage :is(#txtLocalCustomCss,#chkDisableCustomCss):focus-visible,.userPreferencesPage .settingsContainer .MuiButtonBase-root.Mui-focusVisible{outline-color:Highlight!important}}
++
++/* 91-admin.css */
++/* Scope to the dashboard shell and explicitly verified Branding page.
++   Preserve MUI semantic colours, errors, destructive actions, logs and plugin content. */
++body.dashboardDocument .dashboard-appBar {background-color:var(--jfgl-surface);box-shadow:0 1px 0 #ffffff20}
++body.dashboardDocument #brandingPage .MuiOutlinedInput-root:not(.Mui-disabled) {background-color:var(--jfgl-surface);border-radius:.5rem}
++body.dashboardDocument #brandingPage textarea[name=CustomCss] {font-family:monospace;line-height:1.45;tab-size:4}
++body.dashboardDocument #brandingPage .MuiFormHelperText-root {overflow-wrap:anywhere}
++body.dashboardDocument :is(.dashboard-appBar,#brandingPage) .MuiButtonBase-root.Mui-focusVisible,
++body.dashboardDocument #brandingPage textarea[name=CustomCss]:focus-visible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
++@media(forced-colors:active){body.dashboardDocument :is(.dashboard-appBar,#brandingPage) .MuiButtonBase-root.Mui-focusVisible,body.dashboardDocument #brandingPage textarea[name=CustomCss]:focus-visible{outline-color:Highlight}}
++
++/* 99-integration-polish.css */
++/* Global delivery marker: must be present in an initial stylesheet, including before login. */
++:root { --jfgl-delivery: jfgl-v124-integrated; }
++
++/* Use the actual feature state, not the stock global backdrop, for the floating header. */
++html:not(.layout-tv) body:not(.dashboardDocument):has(#homeTab jfgl-feature:not([hidden])) .skinHeader.skinHeader-withBackground {
++    --jfgl-header-fill: var(--jfgl-glass-art-fill);
++    --jfgl-header-filter: var(--jfgl-glass-art-filter);
++    --jfgl-header-rim: var(--jfgl-glass-art-rim);
++    --jfgl-header-top: var(--jfgl-glass-art-top);
++    background: transparent;
++}
++@media (min-width: 60em) and (min-height: 32em) {
++    html:not(.layout-tv) body:not(.dashboardDocument):has(#homeTab jfgl-feature:not([hidden])) .skinHeader.skinHeader-withBackground {
++        --jfgl-header-inset-side: var(--jfgl-space-gutter);
++        --jfgl-header-inset-top: .5rem;
++        --jfgl-header-radius: var(--jfgl-radius-panel);
++        padding-inline: calc(var(--jfgl-header-inset-side) + .75rem);
++    }
++}
++
++/* The visible hero is deliberately the dominant canvas, with space for the next shelf. */
++#homeTab jfgl-feature:not([hidden]) {
++    box-sizing: border-box;
++    min-block-size: clamp(24rem, 60vh, 36rem);
++    margin-block-end: .25rem;
++}
++#homeTab .jfgl-feature-content {
++    box-sizing: border-box;
++    max-inline-size: calc(33rem + var(--jfgl-home-gutter, var(--jfgl-space-gutter)));
++    padding-inline-end: 1.5rem;
++}
++#homeTab .jfgl-feature-title { font-weight: 750; letter-spacing: -.045em; }
++#homeTab .jfgl-feature-fade {
++    background: linear-gradient(0deg, var(--jfgl-bg), transparent 48%),
++      linear-gradient(90deg, rgba(9,11,16,.97), rgba(9,11,16,.72) 33%, rgba(9,11,16,.05) 78%);
++}
++:dir(rtl) #homeTab .jfgl-feature-fade {
++    background: linear-gradient(0deg, var(--jfgl-bg), transparent 48%),
++      linear-gradient(270deg, rgba(9,11,16,.97), rgba(9,11,16,.72) 33%, rgba(9,11,16,.05) 78%);
++}
++#homeTab .jfgl-feature-actions .jfgl-button { padding-inline: 1.5rem; }
++#indexPage.homePage #homeTab .homeSectionsContainer .cardScalable {
++    border-radius: var(--jfgl-radius-card);
++    overflow: hidden;
++}
++#indexPage.homePage #homeTab .homeSectionsContainer .sectionTitle { font-weight: 650; letter-spacing: -.025em; }
++@media (max-width: 48em) {
++    #homeTab jfgl-feature:not([hidden]) { min-block-size: 23rem; }
++    #homeTab .jfgl-feature-content { max-inline-size: 100%; }
++    #homeTab .jfgl-feature-fade, :dir(rtl) #homeTab .jfgl-feature-fade {
++        background: linear-gradient(0deg,var(--jfgl-bg) 8%,rgba(9,11,16,.94) 35%,transparent 85%);
++    }
++}
++@media (max-height: 45em) and (min-width: 48.01em) {
++    #homeTab jfgl-feature:not([hidden]) { min-block-size: 20rem; }
++}
++
++/* Pre-authentication must not rely on a user's CSS or media history. */
++html:has(#loginPage.standalonePage:not(.hide)) .backgroundContainer {
++    background: radial-gradient(ellipse at 18% 8%, #26354b 0%, transparent 42%),
++      radial-gradient(ellipse at 88% 88%, #252c42 0%, transparent 42%), #090b10;
++}
++#loginPage.standalonePage:not(.hide) {
++    background: transparent;
++    color: var(--jfgl-text);
++}
++#loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) {
++    box-sizing: border-box;
++    max-inline-size: min(28rem, 100%);
++    margin-inline: auto;
++    padding: clamp(1rem, 4vw, 2rem);
++    border: 1px solid var(--jfgl-glass-art-rim);
++    border-radius: var(--jfgl-radius-panel);
++    background: var(--jfgl-solid-fill, var(--jfgl-glass-quiet-fill));
++    box-shadow: inset 0 1px 0 var(--jfgl-glass-art-top), 0 20px 70px #0006;
++}
++#loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) h1 {
++    font-size: clamp(1.5rem, 4vw, 2.25rem);
++    font-weight: 700;
++    letter-spacing: -.035em;
++}
++#loginPage.standalonePage .manualLoginForm input[is="emby-input"]:enabled {
++    min-block-size: 3rem;
++    border-radius: .75rem;
++    background: var(--jfgl-bg);
++}
++#loginPage.standalonePage button.button-submit:enabled {
++    background: var(--jfgl-text);
++    color: var(--jfgl-bg);
++    border-radius: var(--jfgl-radius-pill);
++    min-block-size: 3rem;
++}
++@supports (backdrop-filter: blur(1px)) {
++    #loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) {
++        backdrop-filter: var(--jfgl-filter-override, var(--jfgl-glass-quiet-filter));
++    }
++}
++@media (forced-colors: active) {
++    #loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) { border-color: CanvasText; }
++}

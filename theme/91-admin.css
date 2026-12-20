@@ -1,0 +1,9 @@
+/* Scope to the dashboard shell and explicitly verified Branding page.
+   Preserve MUI semantic colours, errors, destructive actions, logs and plugin content. */
+body.dashboardDocument .dashboard-appBar {background-color:var(--jfgl-surface);box-shadow:0 1px 0 #ffffff20}
+body.dashboardDocument #brandingPage .MuiOutlinedInput-root:not(.Mui-disabled) {background-color:var(--jfgl-surface);border-radius:.5rem}
+body.dashboardDocument #brandingPage textarea[name=CustomCss] {font-family:monospace;line-height:1.45;tab-size:4}
+body.dashboardDocument #brandingPage .MuiFormHelperText-root {overflow-wrap:anywhere}
+body.dashboardDocument :is(.dashboard-appBar,#brandingPage) .MuiButtonBase-root.Mui-focusVisible,
+body.dashboardDocument #brandingPage textarea[name=CustomCss]:focus-visible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
+@media(forced-colors:active){body.dashboardDocument :is(.dashboard-appBar,#brandingPage) .MuiButtonBase-root.Mui-focusVisible,body.dashboardDocument #brandingPage textarea[name=CustomCss]:focus-visible{outline-color:Highlight}}

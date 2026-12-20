@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" class="layout-desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Task 02 shell reference fixture</title>
+<style>
+/* Minimal stock-like layout for reference only. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #15171a; color: #eee; font: 16px system-ui; }
+.hide { display: none !important; }
+.skinHeader { position: fixed; inset: 0 0 auto; z-index: 999; background: #17191d; }
+.headerTop, .headerLeft, .headerRight, .headerTabs { display: flex; align-items: center; }
+.headerTop { justify-content: space-between; }
+
+button, input, select { font: inherit; }
+button { cursor: pointer; background: #292f39; color: inherit; border: 0; padding: .65em .9em; border-radius: .5em; }
+button:hover { background: #374151; }
+.skinHeader button, .mainDrawer button { background: transparent; }
+.skinHeader { box-sizing: border-box; }
+.headerTop, .headerTabs { padding-inline: .65em; }
+.headerTop { min-height: 3.25em; }
+.headerLeft, .headerRight { min-width: 0; }
+.pageTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mainDrawer { position: fixed; inset-inline-start: 0; top: 6.5em; z-index: 998; padding: .75em; border-radius: 0 1em 1em 0; }
+.mainDrawer button, .block { display: block; width: 100%; }
+.readOnlyContent { margin: .75rem auto 0; width: 100%; }
+.readOnlyContent button + button { margin-top: .5rem; }
+.manualLoginForm h1 { margin: 0 0 .7em; font-weight: 600; font-size: 1.5rem; }
+.manualLoginForm input { padding: .75rem; border: 1px solid transparent; margin-top: .5rem; }
+.fixture-error { padding: .8rem; border-inline-start: .25rem solid #ffb5aa; }
+#divUsers { margin-block-end: .8em; }
+#divUsers button { max-width: 100%; }
+#divUsers .cardText { display: block; }
+#divUsers .cardBox { display: block; width: 4rem; padding: 1.2rem 0; margin: 0 auto .6rem; background: #344762; }
+.visualLoginForm { max-inline-size: min(100%, 25rem); text-align: center; margin: auto; }
+#loginPage { grid-template-columns: minmax(0, 1fr); }
+#loginPage, #indexPage { padding-block-start: 7.5em; }
+#indexPage { min-height: 60vh; }
+#fixture-results { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: .875rem; }
+.fixture-tools button { margin-block: .25rem; font-size: .875rem; }
+#fixture-check { background: #b9d6ff; color: #090b10; }
+.fixture-tools p { color: #bec7d4; font-size: .875rem; }
+.fixture-tools { background: #10151d; border-block-start: 1px solid #3b4351; }
+.dialog { width: min(90vw, 24rem); }
+body { min-height: 100vh; }
+h1 { overflow-wrap: anywhere; }
+
+.page { padding: 20px; }
+#loginPage { min-height: min(36rem, 86vh); display: grid; align-content: center; }
+.manualLoginForm { max-width: 360px; margin: auto; width: 100%; }
+label { display: block; margin-block: 12px; }
+input { display: block; width: 100%; }
+.dialogContainer { position: fixed; inset: 0; z-index: 1000000; display: grid; place-items: center; }
+.dialog { padding: 20px; background: #222; max-height: 90vh; overflow: auto; }
+.dialogBackdrop { position: fixed; inset: 0; background: #0008; z-index: 999998; }
+.dialog:not(.opened), .dialogBackdrop:not(.dialogBackdropOpened) { display: none; }
+.fixture-tools { padding: 16px; }
+.backdropContainer { position: fixed; inset: 0; z-index: -1; }
+.backdropImage.displayingBackdropImage { height: 100%; background: linear-gradient(120deg, #29384a, #738096); }
+</style>
+<link rel="stylesheet" href="../dist/theme.css">
+</head>
+<body>
+<div class="backdropContainer"><div class="backdropImage"></div></div>
+<header class="skinHeader skinHeader-withBackground">
+<div class="headerTop">
+<div class="headerLeft">
+<button is="emby-button" class="emby-button headerButton mainDrawerButton" type="button" aria-label="Menu">☰</button>
+<button is="emby-button" class="emby-button headerButton headerBackButton" type="button" aria-label="Back">←</button>
+<span class="pageTitle">Classic</span>
+</div>
+<div class="headerRight">
+<button is="emby-button" class="emby-button headerButton headerSearchButton" type="button" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+<button is="emby-button" class="emby-button headerButton headerCastButton hide" type="button" aria-label="Cast">Cast</button>
+<button is="emby-button" class="emby-button headerButton headerUserButton" type="button" aria-label="User">User</button>
+</div>
+</div>
+<nav class="headerTabs sectionTabs" aria-label="Sections">
+<button is="emby-button" class="emby-button emby-tab-button emby-tab-button-active" type="button" aria-current="page">Home</button><button is="emby-button" class="emby-button emby-tab-button" type="button">Library</button>
+</nav>
+</header>
+<aside class="mainDrawer hide">
+<button class="navMenuOption navMenuOption-selected" type="button"><span class="navMenuOptionText">Home</span></button>
+<button class="navMenuOption" type="button"><span class="navMenuOptionText">Library</span></button>
+</aside>
+<main id="indexPage" class="page homePage hide">
+<h1>Classic library</h1><p>Synthetic artwork and navigation reference.</p>
+</main>
+<main id="loginPage" class="page standalonePage backdropPage">
+
+<div class="visualLoginForm hide"><div id="divUsers" class="itemsContainer"><button class="card" type="button"><span class="cardBox">A</span><span class="cardText">AlexandraWithALongSyntheticDisplayName</span></button></div><button class="btnManual" type="button">Manual sign-in</button></div>
+<form class="manualLoginForm" autocomplete="off">
+<h1>Sign in</h1>
+<label class="inputContainer">Username <input id="txtManualName" is="emby-input" name="fixture-name" value="A very long synthetic username for layout testing only" readonly></label>
+<label class="inputContainer">Password <input id="txtManualPassword" is="emby-input" type="password" readonly placeholder="Fixture only"></label>
+<div class="toastContainer"><p class="toast fixture-error hide" role="alert">Sign-in failed. Please try again.</p></div>
+<button is="emby-button" class="emby-button raised button-submit block" type="submit">Sign in</button>
+</form>
+<div class="readOnlyContent">
+<button is="emby-button" class="emby-button raised block btnForgotPassword" type="button">Forgot password</button>
+<button is="emby-button" class="emby-button raised block btnSelectServer" type="button">Select server</button>
+<button is="emby-button" class="emby-button raised block btnQuick" type="button">Quick Connect</button>
+</div>
+</main>
+<section class="fixture-tools">
+<p>Local test page · Synthetic profiles and artwork · All account actions are simulated.</p>
+<button id="fixture-art" type="button">Artwork view</button>
+<button id="fixture-login" type="button">Login</button>
+<button id="fixture-users" type="button">User selection</button>
+<button id="fixture-failure" type="button">Failure</button>
+<button id="fixture-menu" type="button">Menu</button>
+<button id="fixture-dialog" type="button">Dialog</button>
+<button id="fixture-mobile" type="button">Toggle mobile layout</button>
+<button id="fixture-check" type="button">Check states</button>
+<pre id="fixture-results" aria-live="polite"></pre>
+</section>
+<div class="dialogBackdrop"></div>
+<div class="dialogContainer hide">
+<div class="dialog centeredDialog" role="dialog" aria-modal="true" aria-label="Sample dialog">
+<p id="fixture-message">Sample dialog</p><button class="emby-button" is="emby-button" id="fixture-close" type="button">Close</button>
+</div>
+</div>
+<script src="02-shell.js"></script>
+</body>
+</html>

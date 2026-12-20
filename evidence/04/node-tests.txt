@@ -1,0 +1,44 @@
+✔ numeric order and reproducible output (144.636929ms)
+✔ missing foundation (53.216166ms)
+✔ duplicate number (50.100572ms)
+✔ bad filename (60.01152ms)
+✔ remote import (52.462576ms)
+✔ escaped import (58.248611ms)
+✔ unclosed block (60.206847ms)
+✔ mismatched delimiter (57.493759ms)
+✔ unclosed comment (44.648959ms)
+✔ unclosed string (47.358524ms)
+Minimum token contrast {
+  text: '8.28',
+  muted: '5.16',
+  focus: '5.92',
+  edge: '4.29',
+  separator: '13.24'
+}
+✔ token contrast on composited art, quiet glass and solid settings (2.628217ms)
+✔ home rules stay scoped and do not change navigation or native visibility (1.743075ms)
+✔ native progress geometry and scroll behavior remain untouched (0.744082ms)
+✔ video sizing uses the native playback monitor and adapts to target widths (0.433138ms)
+✔ local fixture covers empty, single, many and independent shelves (0.402912ms)
+✔ Home fixture preserves row order, progress and episode context across 24 scenarios (1.459951ms)
+✔ all flags off leaves the stock tree alone, with or without optional modules (1.707963ms)
+✔ absent plugin leaves one hidden host before stock shelves with zero data or action requests (0.507909ms)
+✔ ten visits and repeated mount/resume calls leave one host and one action binding (5.161323ms)
+✔ account switch aborts old requests and title and discards a late metadata reply (0.671644ms)
+✔ server-visible items gate metadata, artwork, native actions and local trailers (0.571093ms)
+✔ artwork keeps client base path and title change cancels work scoped to the former artwork (0.50191ms)
+✔ enabled modules are independent and cleanup and low effects are scoped to the view (0.896169ms)
+✔ shell modules have no remote dependencies or generated class hashes (1.246403ms)
+✔ header decoration cannot intercept input and stacking stays local (0.754818ms)
+✔ active navigation has a non-colour cue and visible focus (0.335251ms)
+✔ visibility and scrolling remain owned by Jellyfin (0.509321ms)
+✔ pre-authentication backdrop is neutral and hidden (0.258246ms)
+✔ fixture references the integrated stylesheet and local script (0.249874ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 708.985074

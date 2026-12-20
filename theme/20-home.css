@@ -1,0 +1,36 @@
+/* The feature and the native Home shelves can share this inset. */
+#indexPage.homePage #homeTab {
+    --jfgl-home-gutter: max(
+        var(--jfgl-space-gutter),
+        env(safe-area-inset-left, 0px),
+        env(safe-area-inset-right, 0px)
+    );
+    --jfgl-home-card-gap: 1rem;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection:has(> :is(.sectionTitle-cards, .sectionTitleContainer-cards)) {
+    margin-block-end: var(--jfgl-space-shelf);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) {
+    margin-block: 0;
+    padding-block: 0 0.375rem;
+    padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) .sectionTitle,
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitle-cards {
+    color: var(--jfgl-text);
+    font-size: var(--jfgl-type-heading);
+    line-height: 1.2;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitleContainer-cards .sectionTitleTextButton {
+    padding-inline-start: 0;
+}
+
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-card-gap: 0.75rem;
+    }
+}

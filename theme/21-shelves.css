@@ -1,0 +1,66 @@
+/* Match the heading inset at the native scroll frame or wrapping grid. */
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is([is="emby-scroller"], .itemsContainer.vertical-wrap) {
+    padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] {
+    scroll-padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer > .card > .cardBox {
+    margin-inline: 0 var(--jfgl-home-card-gap);
+}
+
+/* Jellyfin already supplies a 16:9 padder for these video cards. Both
+   playback shelves share this monitor; their identities and order stay native. */
+html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] > .itemsContainer.scrollSlider[data-monitor="videoplayback,markplayed"] > .overflowBackdropCard {
+    inline-size: calc((100vw - var(--jfgl-home-gutter) - var(--jfgl-home-gutter)) / var(--jfgl-home-video-span, 4.25));
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card :is(.cardText, .cardText > .textActionButton) {
+    /* Stock centered card labels use !important, including the title action. */
+    text-align: start !important;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-secondary {
+    color: var(--jfgl-muted);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-first {
+    color: var(--jfgl-text);
+    font-weight: 600;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBar {
+    background-color: var(--jfgl-bg);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBarForeground:not(.itemProgressBarForeground-recording) {
+    background-color: var(--jfgl-accent);
+}
+
+/* Keep focus visible inside painted card bounds and the native scroll frame. */
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is(.card:focus-visible .cardContent, .cardContent:focus-visible) {
+    /* The stock card content explicitly clears its outline with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
+    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
+}
+
+@media (max-width: 68em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 3.25;
+    }
+}
+
+@media (max-width: 50em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 2.25;
+    }
+}
+
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 1.24;
+    }
+}

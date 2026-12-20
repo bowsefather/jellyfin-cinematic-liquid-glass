@@ -1,0 +1,927 @@
+/* 00-tokens.css */
+/* Jellyfin Web classic Dark. Shared values for the foundation and later modules. */
+:root {
+    --jfgl-bg: #090b10;
+    --jfgl-surface: #161b23;
+    --jfgl-text: #f6f8fc;
+    --jfgl-muted: #bec7d4;
+    --jfgl-accent: #b9d6ff;
+
+    --jfgl-glass-art-fill: rgba(9, 11, 16, 0.74);
+    --jfgl-glass-art-rim: rgba(255, 255, 255, 0.18);
+    --jfgl-glass-art-top: rgba(255, 255, 255, 0.24);
+    --jfgl-glass-art-filter: blur(20px) saturate(125%);
+    --jfgl-glass-quiet-fill: rgba(22, 27, 35, 0.82);
+    --jfgl-glass-quiet-rim: rgba(255, 255, 255, 0.09);
+    --jfgl-glass-quiet-top: rgba(255, 255, 255, 0.13);
+    --jfgl-glass-quiet-filter: blur(8px);
+    --jfgl-glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+    --jfgl-control-edge: #a9b6c9;
+
+    --jfgl-font: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+    --jfgl-type-body: 1rem;
+    --jfgl-type-meta: 0.875rem;
+    --jfgl-type-heading: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+    --jfgl-radius-card: 0.75rem;
+    --jfgl-radius-panel: 1.25rem;
+    --jfgl-radius-pill: 999px;
+    --jfgl-space-unit: 0.25rem;
+    --jfgl-space-shelf: clamp(2rem, 1.6rem + 0.8vw, 2.75rem);
+    --jfgl-space-gutter: clamp(1rem, 4.45vw, 5rem);
+
+    --jfgl-focus: var(--jfgl-accent);
+    --jfgl-focus-outer: var(--jfgl-bg);
+    --jfgl-focus-width: 3px;
+    --jfgl-focus-offset: 2px;
+    --jfgl-motion-control: 150ms;
+    --jfgl-motion-expand: 210ms;
+    --jfgl-motion-art: 450ms;
+}
+
+html.layout-tv {
+    --jfgl-focus-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --jfgl-motion-control: 0ms;
+        --jfgl-motion-expand: 0ms;
+        --jfgl-motion-art: 0ms;
+    }
+}
+
+/* 01-foundation.css */
+/* Set type on the detail content container. Icons retain their own font rule. */
+.itemDetailPage .mainDetailButtons > button.detailButton .detailButton-content {
+    font-family: var(--jfgl-font);
+}
+
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
+    font-family: var(--jfgl-font);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:focus,
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled:focus {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus);
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow:
+        0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer),
+        var(--jfgl-control-shadow, 0 0 0 transparent);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:focus {
+    /* Jellyfin's emby-button suppresses its outline with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .itemDetailPage .mainDetailButtons > button.detailButton,
+    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
+        transition-duration: var(--jfgl-motion-control);
+    }
+}
+
+/* 02-glass.css */
+/* Start with a solid surface on each eligible control. */
+:where(.itemDetailPage .mainDetailButtons > button:enabled).detailButton,
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled {
+    --jfgl-control-rim: var(--jfgl-glass-quiet-rim);
+    --jfgl-control-top: var(--jfgl-glass-quiet-top);
+    --jfgl-control-shadow:
+        inset 0 1px 0 var(--jfgl-control-top),
+        inset 0 0 0 1px var(--jfgl-control-rim),
+        0 0 0 1px var(--jfgl-active-edge, var(--jfgl-control-edge)),
+        0 0 0 2px var(--jfgl-focus-outer),
+        var(--jfgl-glass-shadow);
+    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
+    box-shadow: var(--jfgl-control-shadow);
+    color: var(--jfgl-text);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:enabled {
+    border-radius: var(--jfgl-radius-card);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled {
+    border-radius: var(--jfgl-radius-pill);
+}
+
+.dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
+    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
+    border-radius: var(--jfgl-radius-panel);
+    box-shadow:
+        inset 0 1px 0 var(--jfgl-glass-quiet-top),
+        inset 0 0 0 1px var(--jfgl-glass-quiet-rim),
+        var(--jfgl-glass-shadow);
+    color: var(--jfgl-text);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+}
+
+@media (hover: hover) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.show-focus:focus) {
+        --jfgl-active-edge: var(--jfgl-accent);
+        color: var(--jfgl-accent);
+    }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled,
+    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled,
+    .dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
+        --jfgl-active-fill: var(--jfgl-glass-quiet-fill);
+        --jfgl-active-filter: var(--jfgl-glass-quiet-filter);
+    }
+
+    /* Use the loaded local or shared artwork state exposed by the classic view. */
+    .itemDetailPage:has(> .itemBackdrop[style*="background-image"]) .mainDetailButtons > button.detailButton:enabled,
+    html:has(.backdropImage.displayingBackdropImage) .itemDetailPage .mainDetailButtons > button.detailButton:enabled {
+        --jfgl-active-fill: var(--jfgl-glass-art-fill);
+        --jfgl-active-filter: var(--jfgl-glass-art-filter);
+        --jfgl-control-rim: var(--jfgl-glass-art-rim);
+        --jfgl-control-top: var(--jfgl-glass-art-top);
+    }
+}
+
+/*
+ * For a CSS-only low-effects choice, append this rule after the bundle:
+ * :root {
+ *     --jfgl-solid-fill: var(--jfgl-surface);
+ *     --jfgl-filter-override: none;
+ * }
+ */
+html[data-jfgl-effects="low"] {
+    --jfgl-solid-fill: var(--jfgl-surface);
+    --jfgl-filter-override: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --jfgl-solid-fill: var(--jfgl-surface);
+        --jfgl-filter-override: none;
+    }
+}
+
+@media (forced-colors: active) {
+    :root {
+        --jfgl-solid-fill: Canvas;
+        --jfgl-filter-override: none;
+        --jfgl-focus: Highlight;
+    }
+
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(:focus) {
+        /* The stock emby-button rule also suppresses non-focus outlines. */
+        outline: 1px solid ButtonText !important;
+    }
+}
+
+/* 10-shell.css */
+/* Classic header decoration follows the stock rows and Headroom transform. */
+.skinHeader.skinHeader-withBackground {
+    background: transparent;
+    color: var(--jfgl-text);
+}
+
+.skinHeader.skinHeader-withBackground::before {
+    content: "";
+    position: absolute;
+    inset: var(--jfgl-header-inset-top, 0px) var(--jfgl-header-inset-side, 0px) 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--jfgl-solid-fill, var(--jfgl-header-fill, var(--jfgl-surface)));
+    border-radius: var(--jfgl-header-radius, 0);
+    box-shadow:
+        inset 0 1px 0 var(--jfgl-header-top, var(--jfgl-glass-quiet-top)),
+        inset 0 0 0 1px var(--jfgl-header-rim, var(--jfgl-glass-quiet-rim)),
+        var(--jfgl-glass-shadow);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .skinHeader.skinHeader-withBackground {
+        --jfgl-header-fill: var(--jfgl-glass-quiet-fill);
+        --jfgl-header-filter: var(--jfgl-glass-quiet-filter);
+    }
+
+    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
+        .backdropImage.displayingBackdropImage,
+        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
+    ) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-fill: var(--jfgl-glass-art-fill);
+        --jfgl-header-filter: var(--jfgl-glass-art-filter);
+        --jfgl-header-top: var(--jfgl-glass-art-top);
+        --jfgl-header-rim: var(--jfgl-glass-art-rim);
+    }
+}
+
+@media (min-width: 60em) and (min-height: 32em) {
+    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
+        .backdropImage.displayingBackdropImage,
+        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
+    ) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-inset-side: clamp(0.75rem, 4.45vw, 4rem);
+        --jfgl-header-inset-top: 0.25rem;
+        --jfgl-header-radius: var(--jfgl-radius-panel);
+        padding-left: max(env(safe-area-inset-left), calc(var(--jfgl-header-inset-side) + 0.5em));
+        padding-right: max(env(safe-area-inset-right), calc(var(--jfgl-header-inset-side) + 0.5em));
+    }
+}
+
+.mainDrawer {
+    background-color: var(--jfgl-surface);
+    color: var(--jfgl-text);
+}
+
+.skinHeader .emby-tab-button:enabled {
+    color: var(--jfgl-muted);
+}
+
+.skinHeader .emby-tab-button-active:enabled,
+.skinHeader .emby-tab-button:enabled:hover {
+    color: var(--jfgl-text);
+}
+
+.skinHeader .emby-tab-button-active,
+.mainDrawer .navMenuOption-selected .navMenuOptionText {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
+}
+
+.skinHeader .headerButton:focus,
+.skinHeader .emby-tab-button:focus,
+.mainDrawer .navMenuOption:focus {
+    /* Stock button styles suppress their outlines with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
+    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
+}
+
+@media (pointer: coarse) {
+    html.layout-mobile .skinHeader.skinHeader-withBackground .headerTop {
+        padding-block: 0.25em;
+    }
+
+    html.layout-mobile .skinHeader button.headerButton,
+    html.layout-mobile .skinHeader .emby-tab-button,
+    html.layout-mobile .mainDrawer .navMenuOption {
+        box-sizing: border-box;
+        min-block-size: 44px;
+        min-inline-size: 44px;
+    }
+
+    html.layout-mobile .skinHeader button.headerButton {
+        justify-content: center;
+        margin-inline: 0;
+    }
+
+    html.layout-mobile .skinHeader .headerLeft {
+        min-inline-size: min(88px, 100%);
+    }
+
+    html.layout-mobile .skinHeader .headerRight {
+        min-inline-size: 0;
+        justify-content: flex-start;
+        justify-content: safe flex-end;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    html.layout-mobile .skinHeader .headerRight::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skinHeader.headroom,
+    .skinHeader .headerButton,
+    .skinHeader .emby-tab-button {
+        transition-duration: var(--jfgl-motion-control);
+    }
+}
+
+@media (forced-colors: active) {
+    .skinHeader.skinHeader-withBackground::before {
+        border-block-end: 1px solid CanvasText;
+    }
+}
+
+/* 11-access.css */
+/* Neutral pre-authentication surfaces. The server must disable its splash
+   separately to prevent the browser requesting the splash image. */
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) {
+    background-color: var(--jfgl-bg);
+}
+
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backdropContainer {
+    visibility: hidden;
+}
+
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backgroundContainer {
+    background: var(--jfgl-bg);
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide) {
+    background-color: var(--jfgl-bg);
+    background-image: radial-gradient(ellipse at 50% 0%, var(--jfgl-surface), transparent 72%);
+    color: var(--jfgl-text);
+    scroll-padding-block: max(1rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
+}
+
+#loginPage .manualLoginForm,
+#forgotPasswordPage .forgotPasswordForm,
+.forgotPasswordPinPage .forgotPasswordPinForm {
+    max-width: 28rem;
+    width: 100%;
+    margin-inline: auto;
+    box-sizing: border-box;
+    padding: clamp(0.75rem, 3vw, 1.5rem);
+    border-radius: var(--jfgl-radius-panel);
+    background: var(--jfgl-surface);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), inset 0 0 0 1px var(--jfgl-glass-quiet-rim), var(--jfgl-glass-shadow);
+    color: var(--jfgl-text);
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
+    color: var(--jfgl-text);
+    background-color: var(--jfgl-bg);
+    box-shadow: inset 0 0 0 1px var(--jfgl-control-edge);
+    border-radius: var(--jfgl-radius-card);
+    scroll-margin-block: 5rem;
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
+    /* Stock emby buttons suppress outlines with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
+}
+
+/* The native manual and alternate sign-in actions live in separate containers. */
+#loginPage .readOnlyContent {
+    max-inline-size: 28rem;
+}
+
+#loginPage .loginDisclaimer,
+#loginPage h1,
+#forgotPasswordPage h1 {
+    overflow-wrap: anywhere;
+}
+
+#loginPage .loginDisclaimer {
+    color: var(--jfgl-muted);
+    line-height: 1.5;
+}
+
+:is(#loginPage, #forgotPasswordPage, .forgotPasswordPinPage) button.raised.block:enabled {
+    border-radius: var(--jfgl-radius-pill);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-block-size: 2.75rem;
+}
+
+#loginPage .manualLoginForm button.button-submit:enabled {
+    background-color: var(--jfgl-text);
+    color: var(--jfgl-bg);
+    font-weight: 650;
+}
+
+#loginPage .manualLoginForm button.button-submit:enabled:is(:hover, :focus) {
+    background-color: var(--jfgl-accent);
+}
+
+/* Retain native user avatars and actions without adding media information. */
+#loginPage #divUsers .card .cardBox,
+#selectServerPage .servers .card .cardBox {
+    border-radius: var(--jfgl-radius-card);
+}
+
+#loginPage #divUsers .cardText,
+#selectServerPage .servers .cardText {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#quickConnectPreferencesPage .quickConnectError,
+#forgotPasswordPage .fieldDescription {
+    overflow-wrap: anywhere;
+}
+
+#quickConnectAlert,
+html:has(#loginPage.page:not(.hide)) .toast {
+    color: var(--jfgl-text);
+    background-color: var(--jfgl-surface);
+}
+
+@media (pointer: coarse), (max-width: 40em) {
+    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, select, input:not([type="checkbox"])) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    #loginPage .checkboxContainer {
+        min-block-size: 44px;
+    }
+
+    #loginPage .manualLoginForm {
+        padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
+    #loginPage .manualLoginForm input,
+    #forgotPasswordPage .forgotPasswordForm input,
+    .forgotPasswordPinPage .forgotPasswordPinForm input {
+        font-size: max(1rem, 16px);
+    }
+}
+
+@media (forced-colors: active) {
+    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
+        /* Match the override of the stock outline reset in forced colours. */
+        outline-color: Highlight !important;
+    }
+}
+
+/* 12-controls.css */
+/* Classic shared controls. Leave native layout, visibility and state colours in place. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
+    font-family: var(--jfgl-font);
+    border-radius: var(--jfgl-radius-card);
+    background-color: var(--jfgl-surface);
+}
+
+/* Stock emby inputs, selects and buttons suppress outlines with !important.
+   Restore the focus indicator for keyboard and directional navigation. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
+:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
+}
+
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) button[is="emby-button"]:enabled {
+    border-radius: var(--jfgl-radius-card);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-rim);
+}
+
+:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem {
+    border-radius: var(--jfgl-radius-card);
+}
+
+/* Preserve native dialog positioning and scrolling, including fixed-size sheets. */
+:where(body:not(.dashboardDocument)) .dialogContainer > .dialog.actionSheet.opened {
+    background-color: var(--jfgl-surface);
+    border-radius: var(--jfgl-radius-panel);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
+}
+
+:where(body:not(.dashboardDocument)) .toastContainer .toast {
+    background-color: var(--jfgl-surface);
+    color: var(--jfgl-text);
+    border-radius: var(--jfgl-radius-card);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
+}
+
+/* Keep error colours supplied by Jellyfin and expose invalid fields by shape. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input, select)[aria-invalid="true"] {
+    border-style: dashed;
+    border-width: 2px;
+}
+
+/* Decorate the loading surface without changing spinner visibility or animation. */
+:where(body:not(.dashboardDocument)) .docspinner.mdl-spinner {
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px var(--jfgl-surface), 0 0 0 9px var(--jfgl-control-edge);
+    background-color: var(--jfgl-surface);
+}
+
+@media (pointer: coarse) {
+    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(button[is="emby-button"], input[is="emby-input"], select[is="emby-select"]):enabled,
+    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* Override the authored focus colour with the system highlight in forced colours. */
+@media (forced-colors: active) {
+    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
+    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
+        outline-color: Highlight !important;
+    }
+}
+
+/* 20-home.css */
+/* The feature and the native Home shelves can share this inset. */
+#indexPage.homePage #homeTab {
+    --jfgl-home-gutter: max(
+        var(--jfgl-space-gutter),
+        env(safe-area-inset-left, 0px),
+        env(safe-area-inset-right, 0px)
+    );
+    --jfgl-home-card-gap: 1rem;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection:has(> :is(.sectionTitle-cards, .sectionTitleContainer-cards)) {
+    margin-block-end: var(--jfgl-space-shelf);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) {
+    margin-block: 0;
+    padding-block: 0 0.375rem;
+    padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle-cards, .sectionTitleContainer-cards) .sectionTitle,
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitle-cards {
+    color: var(--jfgl-text);
+    font-size: var(--jfgl-type-heading);
+    line-height: 1.2;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection > .sectionTitleContainer-cards .sectionTitleTextButton {
+    padding-inline-start: 0;
+}
+
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-card-gap: 0.75rem;
+    }
+}
+
+/* 21-shelves.css */
+/* Match the heading inset at the native scroll frame or wrapping grid. */
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is([is="emby-scroller"], .itemsContainer.vertical-wrap) {
+    padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] {
+    scroll-padding-inline: var(--jfgl-home-gutter);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer > .card > .cardBox {
+    margin-inline: 0 var(--jfgl-home-card-gap);
+}
+
+/* Jellyfin already supplies a 16:9 padder for these video cards. Both
+   playback shelves share this monitor; their identities and order stay native. */
+html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] > .itemsContainer.scrollSlider[data-monitor="videoplayback,markplayed"] > .overflowBackdropCard {
+    inline-size: calc((100vw - var(--jfgl-home-gutter) - var(--jfgl-home-gutter)) / var(--jfgl-home-video-span, 4.25));
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card :is(.cardText, .cardText > .textActionButton) {
+    /* Stock centered card labels use !important, including the title action. */
+    text-align: start !important;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-secondary {
+    color: var(--jfgl-muted);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText-first {
+    color: var(--jfgl-text);
+    font-weight: 600;
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBar {
+    background-color: var(--jfgl-bg);
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .itemProgressBarForeground:not(.itemProgressBarForeground-recording) {
+    background-color: var(--jfgl-accent);
+}
+
+/* Keep focus visible inside painted card bounds and the native scroll frame. */
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is(.card:focus-visible .cardContent, .cardContent:focus-visible) {
+    /* The stock card content explicitly clears its outline with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
+    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
+}
+
+@media (max-width: 68em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 3.25;
+    }
+}
+
+@media (max-width: 50em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 2.25;
+    }
+}
+
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab {
+        --jfgl-home-video-span: 1.24;
+    }
+}
+
+/* 30-feature.css */
+/* Project-owned feature only. Native shelves never depend on this module. */
+jfgl-feature[hidden], jfgl-feature [hidden] { display: none !important; }
+jfgl-feature {
+    position: relative; display: grid; isolation: isolate; overflow: hidden;
+    min-block-size: clamp(22rem, 58vh, 33rem); align-items: end;
+    margin-block-end: 1rem; background: var(--jfgl-bg); color: var(--jfgl-text);
+}
+.jfgl-feature-art, .jfgl-feature-video, .jfgl-feature-fade {
+    position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none;
+}
+.jfgl-feature-art, .jfgl-feature-video { object-fit: cover; object-position: center 35%; }
+.jfgl-feature-video { opacity: 0; transition: opacity var(--jfgl-motion-art); }
+jfgl-feature[data-jfgl-preview="playing"] .jfgl-feature-video { opacity: 1; }
+.jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%), linear-gradient(90deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
+:dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%),linear-gradient(270deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
+.jfgl-feature-content { position: relative; padding: 4rem var(--jfgl-home-gutter,var(--jfgl-space-gutter)) 2rem; max-inline-size: 34rem; }
+.jfgl-feature-title { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.08; margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.jfgl-feature-logo { display: block; max-inline-size: 100%; max-block-size: 7rem; object-fit: contain; object-position: start center; }
+.jfgl-feature-facts { color: var(--jfgl-muted); font-size: var(--jfgl-type-meta); margin: .5rem 0; }
+.jfgl-feature-overview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; margin: .75rem 0; }
+.jfgl-feature-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block-start: 1rem; }
+.jfgl-button { font: inherit; font-weight: 600; min-block-size: 44px; padding: .65rem 1.1rem; border: 1px solid var(--jfgl-control-edge); border-radius: var(--jfgl-radius-pill); background: var(--jfgl-solid-fill,var(--jfgl-glass-art-fill)); color: var(--jfgl-text); cursor: pointer; }
+.jfgl-button.jfgl-primary { background: var(--jfgl-text); color: var(--jfgl-bg); }
+.jfgl-button:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 3px; box-shadow: 0 0 0 2px var(--jfgl-bg); }
+.jfgl-button:disabled { opacity: .7; cursor: default; }
+@supports (backdrop-filter: blur(1px)) { .jfgl-button:not(.jfgl-primary) { backdrop-filter: var(--jfgl-filter-override,var(--jfgl-glass-art-filter)); } }
+@media (max-width: 48em) {
+    jfgl-feature { min-block-size: 23rem; }
+    .jfgl-feature-content { padding-block: 8rem 1rem; max-inline-size: none; }
+    .jfgl-feature-fade, :dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg) 12%,rgba(9,11,16,.94) 40%,transparent 85%); }
+    .jfgl-feature-overview { display: none; }
+}
+@media (max-height: 45em) and (min-width: 48.01em) { jfgl-feature { min-block-size: 20rem; } .jfgl-feature-content { padding-block: 2rem 1rem; } }
+@media (forced-colors: active) { .jfgl-button { border: 1px solid ButtonText; } .jfgl-button:focus-visible { outline-color: Highlight; } }
+.jfgl-feature-art { z-index: 0; }
+.jfgl-feature-video { z-index: 1; }
+.jfgl-feature-fade { z-index: 2; }
+.jfgl-feature-content { z-index: 3; }
+
+/* 31-palette.css */
+/* A small surface-local wash; reading text and progress/status colours stay neutral. */
+#homeTab jfgl-feature::after {
+    content: ""; position: absolute; inset: auto 0 0; block-size: 24%; z-index: 2; pointer-events: none;
+    background: linear-gradient(0deg,var(--jfgl-wash,transparent),transparent);
+}
+#indexPage.homePage #homeTab > .sections { background-image: linear-gradient(180deg,var(--jfgl-wash,transparent),transparent 16rem); }
+.itemDetailPage .detailRibbon { background-image: linear-gradient(0deg,var(--jfgl-wash,transparent),transparent 100%); }
+.jfgl-button:not(.jfgl-primary):hover { border-color: var(--jfgl-accent); }
+.jfgl-button:focus-visible { outline-color: var(--jfgl-accent); }
+@media (forced-colors: active) { #homeTab jfgl-feature::after { display: none; } .jfgl-button:focus-visible { outline-color: Highlight; } }
+
+/* 40-cards.css */
+/* Preserve native card geometry, progress and existing actions. */
+.card:is([data-type="Movie"],[data-type="Series"]) .cardImageContainer { border-radius: var(--jfgl-radius-card); }
+.card:is([data-type="Movie"],[data-type="Series"]):focus-within .cardImageContainer { box-shadow: 0 0 0 2px var(--jfgl-bg), 0 0 0 5px var(--jfgl-focus); }
+.cardScalable:has(> .jfgl-preview-trigger) { position: relative; }
+.jfgl-preview-trigger { position:absolute; inset-block-start:.35rem; inset-inline-start:.35rem; z-index:4; opacity:0; font-size:.75rem; padding:.35rem .6rem; min-block-size:44px; }
+.card:hover .jfgl-preview-trigger,.card:focus-within .jfgl-preview-trigger,.jfgl-preview-trigger:focus { opacity:1; }
+@media (hover:none),(pointer:coarse) { .jfgl-preview-trigger { opacity:1; } }
+.jfgl-card-preview { position:fixed; z-index:10000; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; border:1px solid var(--jfgl-control-edge); border-radius:var(--jfgl-radius-panel); background:var(--jfgl-surface); color:var(--jfgl-text); box-shadow:0 16px 56px rgba(0,0,0,.65); animation:jfgl-card-in var(--jfgl-motion-expand) ease-out; }
+@keyframes jfgl-card-in { from { opacity:0; transform:scale(.98); } to { opacity:1;transform:none; } }
+.jfgl-preview-art { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+.jfgl-preview-close { position:absolute; inset-block-start:.5rem;inset-inline-end:.5rem;z-index:1; }
+.jfgl-preview-info { padding:1rem; background-image:linear-gradient(0deg,var(--jfgl-wash,transparent),transparent); }
+.jfgl-preview-title { font-size:1.25rem; line-height:1.2; overflow-wrap:anywhere; margin:0 0 .5rem; }
+.jfgl-preview-facts { color:var(--jfgl-muted); font-size:var(--jfgl-type-meta);margin:.4rem 0; }
+.jfgl-preview-overview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;line-height:1.5; }
+.jfgl-preview-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+.jfgl-preview-actions .jfgl-button { font-size:.85rem;padding:.5rem .8rem; }
+.jfgl-card-preview:not(:has(.jfgl-preview-art)) .jfgl-preview-close { position:static;margin:.5rem .5rem 0; }
+@media (forced-colors:active) { .jfgl-card-preview {border:2px solid CanvasText;} }
+.jfgl-tv-preview-trigger { position:fixed; z-index:9000; min-block-size:44px; font-size:.85rem; }
+
+/* 50-library.css */
+/* Paint native library surfaces without changing card or virtual-grid measurements. */
+.libraryPage:not(.itemDetailPage) :is(.sectionTitle,.pageTitle) {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.025em;color:var(--jfgl-text)}
+.libraryPage:not(.itemDetailPage) .cardBox .cardScalable {border-radius:var(--jfgl-radius-card);box-shadow:0 3px 12px #0004}
+.libraryPage:not(.itemDetailPage) .cardText-secondary {color:var(--jfgl-muted)}
+.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging) button {border-radius:var(--jfgl-radius-pill);transition:background-color var(--jfgl-motion-control)}
+.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging,.alphaPicker) button:focus-visible,
+.libraryPage:not(.itemDetailPage) .cardContent:focus-visible {outline:var(--jfgl-focus-width) solid var(--jfgl-focus)!important;outline-offset:-4px}
+.libraryPage:not(.itemDetailPage) .alphaPicker {background-color:var(--jfgl-glass-quiet-fill);border-radius:var(--jfgl-radius-card)}
+.libraryPage:not(.itemDetailPage) .noItemsMessage {color:var(--jfgl-muted);overflow-wrap:anywhere}
+@media(forced-colors:active){.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging,.alphaPicker) button:focus-visible,.libraryPage:not(.itemDetailPage) .cardContent:focus-visible{outline-color:Highlight!important}}
+
+/* 51-search.css */
+/* Retain SearchFields' native flex/TV alphabet input and native result groups. */
+#searchPage .searchFieldsInner {background:var(--jfgl-surface);border:1px solid var(--jfgl-control-edge);border-radius:var(--jfgl-radius-panel);padding:.4rem .8rem;gap:.6rem}
+#searchPage .searchFieldsInner:focus-within {border-color:var(--jfgl-focus);box-shadow:0 0 0 2px var(--jfgl-focus)}
+#searchPage .searchFieldsInner .inputContainer {min-inline-size:0}
+#searchPage #searchTextInput {font-family:var(--jfgl-font);color:var(--jfgl-text);background:transparent}
+#searchPage .searchfields-icon {color:var(--jfgl-muted)}
+.jfgl-search-clear {flex:none;min-block-size:44px;min-inline-size:44px;border:1px solid var(--jfgl-control-edge);border-radius:var(--jfgl-radius-pill);background:var(--jfgl-surface);color:var(--jfgl-text);cursor:pointer}
+.jfgl-search-clear:focus-visible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
+#searchPage .searchSuggestionsList .button-link {color:var(--jfgl-accent);overflow-wrap:anywhere}
+#searchPage .searchResults .sectionTitle {font-size:var(--jfgl-type-heading)}
+#searchPage .noItemsMessage,.jfgl-search-error {overflow-wrap:anywhere;color:var(--jfgl-muted)}
+@media(forced-colors:active){#searchPage .searchFieldsInner:focus-within,.jfgl-search-clear:focus-visible{outline:3px solid Highlight}}
+
+/* 60-details.css */
+/* Native detail artwork and banner preferences remain authoritative. */
+.itemDetailPage .itemBackdrop {box-shadow:inset 0 -6rem 5rem -2rem var(--jfgl-bg)}
+.itemDetailPage .detailRibbon {background-color:rgba(9,11,16,.83);background-image:linear-gradient(0deg,var(--jfgl-wash,transparent),transparent);box-shadow:0 -1px 0 #ffffff12,0 12px 34px #0003;color:var(--jfgl-text)}
+.itemDetailPage .detailLogo {filter:drop-shadow(0 2px 8px #000b)}
+.itemDetailPage .nameContainer {font-family:var(--jfgl-font);overflow-wrap:anywhere;min-inline-size:0}
+.itemDetailPage .itemMiscInfo {color:var(--jfgl-muted)}
+.itemDetailPage .detailImageContainer .cardScalable {border-radius:var(--jfgl-radius-card)}
+.itemDetailPage .mainDetailButtons > .detailButton:not(.hide) {border-radius:var(--jfgl-radius-pill);background-color:#242a34;box-shadow:inset 0 0 0 1px #ffffff24}
+.itemDetailPage .mainDetailButtons > .btnPlay:not(.hide) {background-color:var(--jfgl-accent);color:#090b10;box-shadow:0 3px 12px #0005;font-weight:650}
+.itemDetailPage .mainDetailButtons > .detailButton:not(.hide):focus {outline:3px solid var(--jfgl-focus)!important;outline-offset:3px}
+.itemDetailPage .detailSectionContent {color:var(--jfgl-text);line-height:1.55;overflow-wrap:anywhere}
+.itemDetailPage .detailSectionContent .tagline {font-weight:600;color:var(--jfgl-muted)}
+.itemDetailPage .detailSectionContent :is(.overview-expand,.itemExternalLinks .button-link) {color:var(--jfgl-accent)}
+.itemDetailPage .trackSelections:not(.hide) {flex-wrap:wrap;gap:.65rem}
+.itemDetailPage .trackSelectionFieldContainer {max-inline-size:100%;min-inline-size:0}
+.itemDetailPage .detailTrackSelect {max-inline-size:100%;background-color:var(--jfgl-surface);border-radius:var(--jfgl-radius-card)}
+.itemDetailPage .detailTrackSelect:enabled:focus,.itemDetailPage .overview-expand:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+.itemDetailPage .detailVerticalSection .sectionTitle {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.02em}
+@media(max-width:50em){.itemDetailPage .mainDetailButtons:not(.hide){flex-wrap:wrap;gap:.35rem}.itemDetailPage .detailRibbon{background-color:rgba(9,11,16,.93)}.itemDetailPage .detailTrackSelect{max-inline-size:100%}}
+@media(forced-colors:active){.itemDetailPage .mainDetailButtons > .detailButton:not(.hide):focus,.itemDetailPage .detailTrackSelect:enabled:focus,.itemDetailPage .overview-expand:focus-visible{outline-color:Highlight!important}}
+
+/* 61-episodes.css */
+/* Native Next Up and season/episode lists: no CSS-driven ordering or hidden state. */
+.itemDetailPage .nextUpSection:not(.hide) {border-inline-start:3px solid var(--jfgl-accent);padding-inline-start:1rem;background:linear-gradient(90deg,var(--jfgl-wash,transparent),transparent 70%)}
+.itemDetailPage .nextUpSection .sectionTitle {color:var(--jfgl-text)}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible,.moreFromSeasonSection) .listItem {border-radius:.5rem;border-color:#ffffff1c}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItemImage {border-radius:.45rem}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItemBodyText {overflow-wrap:anywhere}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:focus-visible,
+.itemDetailPage .nextUpSection .cardContent:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
+@media(hover:hover){.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:hover{background-color:#ffffff0c}}
+@media(forced-colors:active){.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:focus-visible,.itemDetailPage .nextUpSection .cardContent:focus-visible{outline-color:Highlight!important}}
+
+/* 70-music.css */
+/* List view sizing and track columns are owned by Jellyfin. */
+.itemDetailPage :is(.lyricsContainer,#listChildrenCollapsible) .listItem-indexnumberleft,
+.itemDetailPage .listItemAside {font-variant-numeric:tabular-nums}
+.itemDetailPage .listGroupHeader {color:var(--jfgl-muted);font-weight:650}
+.itemDetailPage .lyricsContainer .lyricsLineContainer {font-family:var(--jfgl-font);line-height:1.65}
+.libraryPage .listItemImage {border-radius:.45rem}
+.libraryPage .listItem:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
+/* Reserve space only while the native footer is visibly holding a mini-player. */
+@supports selector(body:has(.nowPlayingBar)) {
+    body:has(.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden)) .libraryPage .padded-bottom-page {padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px))}
+}
+@media(forced-colors:active){.libraryPage .listItem:focus-visible{outline-color:Highlight!important}}
+
+/* 71-other-media.css */
+/* Guide paint only: don't change the shared timeline widths, row heights or positions. */
+.tvguide .tvGuideHeader {color:var(--jfgl-text);background-color:var(--jfgl-surface)}
+.tvguide .guide-channelHeaderCell {border-color:#ffffff24}
+.tvguide .guideProgramNameText {font-weight:500}
+.tvguide :is(.programCell,.guide-channelHeaderCell):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
+.tvguide .guideProgramIndicator {border-radius:.3rem}
+#channelsTab .cardImageContainer {background-size:contain}
+/* Other media inherit library paint, never a forced image shape or picture filter. */
+.libraryPage .listItemBodyText {font-family:var(--jfgl-font)}
+@media(forced-colors:active){.tvguide :is(.programCell,.guide-channelHeaderCell):focus-visible{outline-color:Highlight!important}}
+
+/* 80-player.css */
+/* Native controller owns visibility, transforms and transitionend. Never style video/canvas. */
+#videoOsdPage .videoOsdBottom-maincontrols:not(.hide):not(.videoOsdBottom-hidden) {background:linear-gradient(0deg,#090b10f5 0%,#090b10d9 48%,#090b1000 100%)}
+#videoOsdPage .osdControls .buttons button:not(.hide) {border-radius:var(--jfgl-radius-pill);background-color:#161b237d;box-shadow:inset 0 0 0 1px #ffffff17}
+#videoOsdPage .osdControls .buttons .btnPause:not(.hide) {background-color:#f6f8fc;color:#090b10}
+#videoOsdPage .osdTitle {font-family:var(--jfgl-font);font-weight:650;text-shadow:0 1px 6px #000}
+#videoOsdPage .osdTextContainer {font-variant-numeric:tabular-nums}
+#videoOsdPage :is(button,input[type=range]):focus-visible,.osdHeader button:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+#videoOsdPage .videoOsdBottom-hidden {pointer-events:none}
+.osdHeader {--jfgl-header-fill:rgba(9,11,16,.88);--jfgl-header-filter:none;--jfgl-header-inset-side:0px;--jfgl-header-inset-top:0px;--jfgl-header-radius:0}
+@media(forced-colors:active){#videoOsdPage :is(button,input[type=range]):focus-visible,.osdHeader button:focus-visible{outline-color:Highlight!important}}
+html:not(.layout-tv) body:not(.dashboardDocument) .skinHeader.skinHeader-withBackground.osdHeader::before {inset:0;border-radius:0;background-color:#090b10d9;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* 81-miniplayer.css */
+/* No changes to footer height, seek region, transform or transition completion. */
+.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden) {background-color:#161b23f5;box-shadow:0 -1px 0 #ffffff26,0 -8px 24px #0004;color:var(--jfgl-text)}
+.nowPlayingBar .nowPlayingImage {border-radius:.35rem}
+.nowPlayingBar .nowPlayingBarText {font-family:var(--jfgl-font)}
+.nowPlayingBar .nowPlayingBarCurrentTime {font-variant-numeric:tabular-nums;color:var(--jfgl-muted)}
+.nowPlayingBar .mediaButton {border-radius:var(--jfgl-radius-pill)}
+.nowPlayingBar :is(button,input[type=range]):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+.nowPlayingBar-hidden {pointer-events:none}
+@media(forced-colors:active){.nowPlayingBar :is(button,input[type=range]):focus-visible{outline-color:Highlight!important}}
+
+/* 90-settings.css */
+/* Native user preferences, including the recovery controls. */
+.userPreferencesPage .settingsContainer :is(.sectionTitle,h2) {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.02em}
+.userPreferencesPage .settingsContainer :is(.fieldDescription,.MuiFormHelperText-root) {overflow-wrap:anywhere;line-height:1.5}
+#displayPreferencesPage #txtLocalCustomCss {background-color:var(--jfgl-surface);border-radius:.5rem;max-inline-size:100%;font-family:monospace}
+#displayPreferencesPage :is(#txtLocalCustomCss,#chkDisableCustomCss):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+.userPreferencesPage .settingsContainer .MuiOutlinedInput-root:not(.Mui-disabled) {background-color:var(--jfgl-surface);border-radius:.5rem}
+.userPreferencesPage .settingsContainer .MuiButtonBase-root.Mui-focusVisible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
+@media(forced-colors:active){#displayPreferencesPage :is(#txtLocalCustomCss,#chkDisableCustomCss):focus-visible,.userPreferencesPage .settingsContainer .MuiButtonBase-root.Mui-focusVisible{outline-color:Highlight!important}}
+
+/* 91-admin.css */
+/* Scope to the dashboard shell and explicitly verified Branding page.
+   Preserve MUI semantic colours, errors, destructive actions, logs and plugin content. */
+body.dashboardDocument .dashboard-appBar {background-color:var(--jfgl-surface);box-shadow:0 1px 0 #ffffff20}
+body.dashboardDocument #brandingPage .MuiOutlinedInput-root:not(.Mui-disabled) {background-color:var(--jfgl-surface);border-radius:.5rem}
+body.dashboardDocument #brandingPage textarea[name=CustomCss] {font-family:monospace;line-height:1.45;tab-size:4}
+body.dashboardDocument #brandingPage .MuiFormHelperText-root {overflow-wrap:anywhere}
+body.dashboardDocument :is(.dashboard-appBar,#brandingPage) .MuiButtonBase-root.Mui-focusVisible,
+body.dashboardDocument #brandingPage textarea[name=CustomCss]:focus-visible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
+@media(forced-colors:active){body.dashboardDocument :is(.dashboard-appBar,#brandingPage) .MuiButtonBase-root.Mui-focusVisible,body.dashboardDocument #brandingPage textarea[name=CustomCss]:focus-visible{outline-color:Highlight}}
+
+/* 99-integration-polish.css */
+/* Global delivery marker: must be present in an initial stylesheet, including before login. */
+:root { --jfgl-delivery: jfgl-v124-integrated; }
+
+/* Use the actual feature state, not the stock global backdrop, for the floating header. */
+html:not(.layout-tv) body:not(.dashboardDocument):has(#homeTab jfgl-feature:not([hidden])) .skinHeader.skinHeader-withBackground {
+    --jfgl-header-fill: var(--jfgl-glass-art-fill);
+    --jfgl-header-filter: var(--jfgl-glass-art-filter);
+    --jfgl-header-rim: var(--jfgl-glass-art-rim);
+    --jfgl-header-top: var(--jfgl-glass-art-top);
+    background: transparent;
+}
+@media (min-width: 60em) and (min-height: 32em) {
+    html:not(.layout-tv) body:not(.dashboardDocument):has(#homeTab jfgl-feature:not([hidden])) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-inset-side: var(--jfgl-space-gutter);
+        --jfgl-header-inset-top: .5rem;
+        --jfgl-header-radius: var(--jfgl-radius-panel);
+        padding-inline: calc(var(--jfgl-header-inset-side) + .75rem);
+    }
+}
+
+/* The visible hero is deliberately the dominant canvas, with space for the next shelf. */
+#homeTab jfgl-feature:not([hidden]) {
+    box-sizing: border-box;
+    min-block-size: clamp(24rem, 60vh, 36rem);
+    margin-block-end: .25rem;
+}
+#homeTab .jfgl-feature-content {
+    box-sizing: border-box;
+    max-inline-size: calc(33rem + var(--jfgl-home-gutter, var(--jfgl-space-gutter)));
+    padding-inline-end: 1.5rem;
+}
+#homeTab .jfgl-feature-title { font-weight: 750; letter-spacing: -.045em; }
+#homeTab .jfgl-feature-fade {
+    background: linear-gradient(0deg, var(--jfgl-bg), transparent 48%),
+      linear-gradient(90deg, rgba(9,11,16,.97), rgba(9,11,16,.72) 33%, rgba(9,11,16,.05) 78%);
+}
+:dir(rtl) #homeTab .jfgl-feature-fade {
+    background: linear-gradient(0deg, var(--jfgl-bg), transparent 48%),
+      linear-gradient(270deg, rgba(9,11,16,.97), rgba(9,11,16,.72) 33%, rgba(9,11,16,.05) 78%);
+}
+#homeTab .jfgl-feature-actions .jfgl-button { padding-inline: 1.5rem; }
+#indexPage.homePage #homeTab .homeSectionsContainer .cardScalable {
+    border-radius: var(--jfgl-radius-card);
+    overflow: hidden;
+}
+#indexPage.homePage #homeTab .homeSectionsContainer .sectionTitle { font-weight: 650; letter-spacing: -.025em; }
+@media (max-width: 48em) {
+    #homeTab jfgl-feature:not([hidden]) { min-block-size: 23rem; }
+    #homeTab .jfgl-feature-content { max-inline-size: 100%; }
+    #homeTab .jfgl-feature-fade, :dir(rtl) #homeTab .jfgl-feature-fade {
+        background: linear-gradient(0deg,var(--jfgl-bg) 8%,rgba(9,11,16,.94) 35%,transparent 85%);
+    }
+}
+@media (max-height: 45em) and (min-width: 48.01em) {
+    #homeTab jfgl-feature:not([hidden]) { min-block-size: 20rem; }
+}
+
+/* Pre-authentication must not rely on a user's CSS or media history. */
+html:has(#loginPage.standalonePage:not(.hide)) .backgroundContainer {
+    background: radial-gradient(ellipse at 18% 8%, #26354b 0%, transparent 42%),
+      radial-gradient(ellipse at 88% 88%, #252c42 0%, transparent 42%), #090b10;
+}
+#loginPage.standalonePage:not(.hide) {
+    background: transparent;
+    color: var(--jfgl-text);
+}
+#loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) {
+    box-sizing: border-box;
+    max-inline-size: min(28rem, 100%);
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid var(--jfgl-glass-art-rim);
+    border-radius: var(--jfgl-radius-panel);
+    background: var(--jfgl-solid-fill, var(--jfgl-glass-quiet-fill));
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-art-top), 0 20px 70px #0006;
+}
+#loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) h1 {
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -.035em;
+}
+#loginPage.standalonePage .manualLoginForm input[is="emby-input"]:enabled {
+    min-block-size: 3rem;
+    border-radius: .75rem;
+    background: var(--jfgl-bg);
+}
+#loginPage.standalonePage button.button-submit:enabled {
+    background: var(--jfgl-text);
+    color: var(--jfgl-bg);
+    border-radius: var(--jfgl-radius-pill);
+    min-block-size: 3rem;
+}
+@supports (backdrop-filter: blur(1px)) {
+    #loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) {
+        backdrop-filter: var(--jfgl-filter-override, var(--jfgl-glass-quiet-filter));
+    }
+}
+@media (forced-colors: active) {
+    #loginPage.standalonePage :is(.manualLoginForm, .visualLoginForm) { border-color: CanvasText; }
+}

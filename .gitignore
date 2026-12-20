@@ -1,0 +1,25 @@
+# Local dependencies and build worktrees
+node_modules/
+upstream/
+web-12.4-dev/
+# Keep the tracked CSS distribution; ignore temporary build outputs.
+dist/.theme-*.tmp
+# Never commit server state, configuration, backups, secrets or live logs.
+.env
+.env.*
+!.env.example
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.pfx
+*.zip
+private/
+backups/
+server-data/
+__pycache__/
+.venv/
+.DS_Store
+Thumbs.db

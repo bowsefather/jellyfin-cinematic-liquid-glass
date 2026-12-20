@@ -1,0 +1,10 @@
+/* A small surface-local wash; reading text and progress/status colours stay neutral. */
+#homeTab jfgl-feature::after {
+    content: ""; position: absolute; inset: auto 0 0; block-size: 24%; z-index: 2; pointer-events: none;
+    background: linear-gradient(0deg,var(--jfgl-wash,transparent),transparent);
+}
+#indexPage.homePage #homeTab > .sections { background-image: linear-gradient(180deg,var(--jfgl-wash,transparent),transparent 16rem); }
+.itemDetailPage .detailRibbon { background-image: linear-gradient(0deg,var(--jfgl-wash,transparent),transparent 100%); }
+.jfgl-button:not(.jfgl-primary):hover { border-color: var(--jfgl-accent); }
+.jfgl-button:focus-visible { outline-color: var(--jfgl-accent); }
+@media (forced-colors: active) { #homeTab jfgl-feature::after { display: none; } .jfgl-button:focus-visible { outline-color: Highlight; } }

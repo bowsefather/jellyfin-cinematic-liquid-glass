@@ -1,0 +1,12 @@
+diff --git a/webpack.common.js b/webpack.common.js
+--- a/webpack.common.js
++++ b/webpack.common.js
+@@ -38,7 +38,7 @@
+     context: path.resolve(__dirname, 'src'),
+     target: 'browserslist',
+     entry: {
+-        'main.jellyfin': './index.jsx',
++        'main.jellyfin': ['./index.jsx', './jfgl/theme.css'],
+         ...THEMES_BY_ID
+     },
+     resolve: {

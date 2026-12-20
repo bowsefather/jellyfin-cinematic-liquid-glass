@@ -1,0 +1,133 @@
+/* Neutral pre-authentication surfaces. The server must disable its splash
+   separately to prevent the browser requesting the splash image. */
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) {
+    background-color: var(--jfgl-bg);
+}
+
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backdropContainer {
+    visibility: hidden;
+}
+
+html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide)) .backgroundContainer {
+    background: var(--jfgl-bg);
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide) {
+    background-color: var(--jfgl-bg);
+    background-image: radial-gradient(ellipse at 50% 0%, var(--jfgl-surface), transparent 72%);
+    color: var(--jfgl-text);
+    scroll-padding-block: max(1rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
+}
+
+#loginPage .manualLoginForm,
+#forgotPasswordPage .forgotPasswordForm,
+.forgotPasswordPinPage .forgotPasswordPinForm {
+    max-width: 28rem;
+    width: 100%;
+    margin-inline: auto;
+    box-sizing: border-box;
+    padding: clamp(0.75rem, 3vw, 1.5rem);
+    border-radius: var(--jfgl-radius-panel);
+    background: var(--jfgl-surface);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), inset 0 0 0 1px var(--jfgl-glass-quiet-rim), var(--jfgl-glass-shadow);
+    color: var(--jfgl-text);
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
+    color: var(--jfgl-text);
+    background-color: var(--jfgl-bg);
+    box-shadow: inset 0 0 0 1px var(--jfgl-control-edge);
+    border-radius: var(--jfgl-radius-card);
+    scroll-margin-block: 5rem;
+}
+
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
+    /* Stock emby buttons suppress outlines with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
+}
+
+/* The native manual and alternate sign-in actions live in separate containers. */
+#loginPage .readOnlyContent {
+    max-inline-size: 28rem;
+}
+
+#loginPage .loginDisclaimer,
+#loginPage h1,
+#forgotPasswordPage h1 {
+    overflow-wrap: anywhere;
+}
+
+#loginPage .loginDisclaimer {
+    color: var(--jfgl-muted);
+    line-height: 1.5;
+}
+
+:is(#loginPage, #forgotPasswordPage, .forgotPasswordPinPage) button.raised.block:enabled {
+    border-radius: var(--jfgl-radius-pill);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-block-size: 2.75rem;
+}
+
+#loginPage .manualLoginForm button.button-submit:enabled {
+    background-color: var(--jfgl-text);
+    color: var(--jfgl-bg);
+    font-weight: 650;
+}
+
+#loginPage .manualLoginForm button.button-submit:enabled:is(:hover, :focus) {
+    background-color: var(--jfgl-accent);
+}
+
+/* Retain native user avatars and actions without adding media information. */
+#loginPage #divUsers .card .cardBox,
+#selectServerPage .servers .card .cardBox {
+    border-radius: var(--jfgl-radius-card);
+}
+
+#loginPage #divUsers .cardText,
+#selectServerPage .servers .cardText {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#quickConnectPreferencesPage .quickConnectError,
+#forgotPasswordPage .fieldDescription {
+    overflow-wrap: anywhere;
+}
+
+#quickConnectAlert,
+html:has(#loginPage.page:not(.hide)) .toast {
+    color: var(--jfgl-text);
+    background-color: var(--jfgl-surface);
+}
+
+@media (pointer: coarse), (max-width: 40em) {
+    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, select, input:not([type="checkbox"])) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    #loginPage .checkboxContainer {
+        min-block-size: 44px;
+    }
+
+    #loginPage .manualLoginForm {
+        padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
+    #loginPage .manualLoginForm input,
+    #forgotPasswordPage .forgotPasswordForm input,
+    .forgotPasswordPinPage .forgotPasswordPinForm input {
+        font-size: max(1rem, 16px);
+    }
+}
+
+@media (forced-colors: active) {
+    :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage) :is(button, a, input, select):focus {
+        /* Match the override of the stock outline reset in forced colours. */
+        outline-color: Highlight !important;
+    }
+}

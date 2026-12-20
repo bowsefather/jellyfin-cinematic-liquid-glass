@@ -1,0 +1,12 @@
+/* List view sizing and track columns are owned by Jellyfin. */
+.itemDetailPage :is(.lyricsContainer,#listChildrenCollapsible) .listItem-indexnumberleft,
+.itemDetailPage .listItemAside {font-variant-numeric:tabular-nums}
+.itemDetailPage .listGroupHeader {color:var(--jfgl-muted);font-weight:650}
+.itemDetailPage .lyricsContainer .lyricsLineContainer {font-family:var(--jfgl-font);line-height:1.65}
+.libraryPage .listItemImage {border-radius:.45rem}
+.libraryPage .listItem:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
+/* Reserve space only while the native footer is visibly holding a mini-player. */
+@supports selector(body:has(.nowPlayingBar)) {
+    body:has(.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden)) .libraryPage .padded-bottom-page {padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px))}
+}
+@media(forced-colors:active){.libraryPage .listItem:focus-visible{outline-color:Highlight!important}}

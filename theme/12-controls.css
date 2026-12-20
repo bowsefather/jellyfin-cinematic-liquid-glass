@@ -1,0 +1,67 @@
+/* Classic shared controls. Leave native layout, visibility and state colours in place. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"]):enabled {
+    font-family: var(--jfgl-font);
+    border-radius: var(--jfgl-radius-card);
+    background-color: var(--jfgl-surface);
+}
+
+/* Stock emby inputs, selects and buttons suppress outlines with !important.
+   Restore the focus indicator for keyboard and directional navigation. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
+:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer);
+}
+
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) button[is="emby-button"]:enabled {
+    border-radius: var(--jfgl-radius-card);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-rim);
+}
+
+:where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem {
+    border-radius: var(--jfgl-radius-card);
+}
+
+/* Preserve native dialog positioning and scrolling, including fixed-size sheets. */
+:where(body:not(.dashboardDocument)) .dialogContainer > .dialog.actionSheet.opened {
+    background-color: var(--jfgl-surface);
+    border-radius: var(--jfgl-radius-panel);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
+}
+
+:where(body:not(.dashboardDocument)) .toastContainer .toast {
+    background-color: var(--jfgl-surface);
+    color: var(--jfgl-text);
+    border-radius: var(--jfgl-radius-card);
+    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), var(--jfgl-glass-shadow);
+}
+
+/* Keep error colours supplied by Jellyfin and expose invalid fields by shape. */
+:where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input, select)[aria-invalid="true"] {
+    border-style: dashed;
+    border-width: 2px;
+}
+
+/* Decorate the loading surface without changing spinner visibility or animation. */
+:where(body:not(.dashboardDocument)) .docspinner.mdl-spinner {
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px var(--jfgl-surface), 0 0 0 9px var(--jfgl-control-edge);
+    background-color: var(--jfgl-surface);
+}
+
+@media (pointer: coarse) {
+    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(button[is="emby-button"], input[is="emby-input"], select[is="emby-select"]):enabled,
+    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* Override the authored focus colour with the system highlight in forced colours. */
+@media (forced-colors: active) {
+    :where(body:not(.dashboardDocument)) :is(.settingsContainer, .dialog) :is(input[is="emby-input"], select[is="emby-select"], button[is="emby-button"]):enabled:focus,
+    :where(body:not(.dashboardDocument)) .actionSheet .actionSheetMenuItem:enabled:focus {
+        outline-color: Highlight !important;
+    }
+}

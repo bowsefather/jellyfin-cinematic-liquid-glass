@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" class="layout-desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jellyfin Home preview</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #101114; color: #f4f4f5; font: 16px/1.45 system-ui, sans-serif; }
+button, select { font: inherit; color: inherit; }
+.hide, [hidden] { display: none !important; }
+
+/* Preview controls live in the outer page. */
+body.fixture-shell { background: #25272b; color: #f4f4f5; color-scheme: dark; }
+.fixture-panel { padding-inline: clamp(1rem, 3vw, 2.5rem); }
+.fixture-tools { display: flex; flex-wrap: wrap; gap: .75rem 1.125rem; align-items: center; padding-block: .875rem; }
+.fixture-tools h1 { margin: 0 .25rem 0 0; font-size: 1.125rem; line-height: 1.25; }
+.fixture-tools label { display: inline-flex; gap: .5rem; align-items: center; font-size: .875rem; font-weight: 550; white-space: nowrap; }
+.fixture-tools :is(select, button) { min-height: 2.25rem; border: 1px solid #686b73; border-radius: .35rem; padding: .25rem .55rem; background: #32353b; }
+.fixture-tools button { cursor: pointer; font-size: .875rem; font-weight: 650; }
+.fixture-tools button:hover { background: #40454f; }
+.fixture-switch { min-height: 2.25rem; cursor: pointer; }
+.fixture-switch input {
+    appearance: none;
+    display: grid;
+    align-items: center;
+    width: 2rem;
+    height: 1.125rem;
+    margin: 0;
+    padding: .125rem;
+    border: 1px solid #81858f;
+    border-radius: 1rem;
+    background: #34373d;
+    cursor: inherit;
+}
+.fixture-switch input::before { content: ""; width: .6875rem; height: .6875rem; border-radius: 50%; background: #c0c4cf; }
+.fixture-switch input:checked { background: #c0ddff; border-color: #c0ddff; }
+.fixture-switch input:checked::before { justify-self: end; background: #172536; }
+.fixture-tools :focus-visible, .fixture-results summary:focus-visible, #preview:focus-visible { outline: 2px solid #c0ddff; outline-offset: 3px; }
+.fixture-results { margin-bottom: .75rem; color: #cfcecf; font-size: .875rem; }
+.fixture-results summary { width: fit-content; cursor: pointer; }
+.fixture-results output { display: block; padding-block: .375rem; color: #f4f4f5; overflow-wrap: anywhere; }
+.fixture-viewport { overflow: auto; background: #16171a; border-block: 1px solid #4c4e53; }
+#preview { display: block; border: 0; margin-inline: auto; }
+@media (forced-colors: active) {
+    .fixture-switch input { appearance: auto; width: auto; height: auto; }
+    .fixture-switch input::before { content: none; }
+}
+
+/* Base layout approximates the stock Home surface inside the iframe. */
+.skinHeader { position: sticky; inset-block-start: 0; z-index: 999; background: #18191c; }
+.headerTop, .headerLeft, .headerRight { display: flex; align-items: center; }
+.headerTop { justify-content: space-between; min-height: 3.5rem; padding-inline: clamp(.5rem, 2vw, 1.5rem); }
+.headerLeft { gap: .5rem; }
+.pageTitle { font-size: 1.25rem; font-weight: 600; }
+.headerButton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.headerButton:hover { background: #ffffff12; }
+.headerButton:focus-visible { outline: 2px solid #c0ddff; outline-offset: -3px; }
+.headerIcon { position: relative; display: block; }
+.mainDrawerButton .headerIcon { width: 1.125rem; height: .125rem; background: currentColor; box-shadow: 0 -.3125rem, 0 .3125rem; }
+.headerSearchButton .headerIcon { width: .875rem; height: .875rem; border: 2px solid currentColor; border-radius: 50%; transform: translate(-1px, -1px); }
+.headerSearchButton .headerIcon::after { content: ""; position: absolute; top: .5625rem; left: .5625rem; width: .4375rem; height: .125rem; background: currentColor; transform: rotate(45deg); transform-origin: left center; }
+
+.page { --stock-home-gutter: clamp(1rem, 2.4vw, 2rem); padding-block: 1.125rem; }
+.homeSectionsContainer > p { margin-inline: var(--stock-home-gutter); color: #c2c3c7; }
+.verticalSection { margin-block-end: 1.75rem; }
+.padded-left, [is="emby-scroller"] { padding-inline: var(--stock-home-gutter); }
+.sectionTitleContainer { margin-block-end: .5rem; }
+.sectionTitle { margin: 0 0 .5rem; font-size: clamp(1.25rem, 2.1vw, 1.625rem); line-height: 1.2; font-weight: 650; }
+.sectionTitleContainer .sectionTitle { margin: 0; }
+.scrollSlider { display: flex; overflow-x: auto; padding-block: .25rem .5rem; scrollbar-width: thin; scrollbar-color: #62666c transparent; }
+.card { flex-shrink: 0; width: clamp(13rem, 22vw, 21.5rem); min-width: 0; }
+.overflowPortraitCard { width: clamp(8.75rem, 14vw, 14rem); }
+.cardBox { margin-inline-end: .75rem; }
+.cardScalable { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .25rem; }
+.overflowPortraitCard .cardScalable { aspect-ratio: 2 / 3; }
+.cardImageContainer { position: absolute; inset: 0; background: #323842; }
+.cardOverlayContainer { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.cardOverlayContainer:hover { background: #0002; }
+.cardOverlayContainer:focus-visible { outline: 2px solid #fff; outline-offset: -4px; box-shadow: inset 0 0 0 2px #111; }
+.itemProgressBar { position: absolute; z-index: 2; inset: auto 0 0; height: .25rem; background: #141518bf; pointer-events: none; }
+.itemProgressBarForeground { height: 100%; background: #00a4dc; }
+.cardFooter { padding-block-start: .375rem; }
+.cardText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
+.cardText-secondary { color: #bfc0c3; font-size: .8125rem; }
+/* Optional test-only image block, with the same content gutter as the shelves. */
+#sampleBanner { position: relative; isolation: isolate; display: grid; align-items: end; min-height: min(31rem, 48vh, max(8rem, 100vh - 23rem)); margin-block: -1.125rem 1.25rem; }
+#sampleBanner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 15%, #1011145c 60%, #101114); pointer-events: none; }
+.sampleCopy { margin-inline: var(--jfgl-home-gutter, var(--stock-home-gutter)); color: #fff; position: relative; z-index: 1; margin-block: 1.7rem; text-shadow: 0 .15em .5em #090b10; }
+.sampleCopy h1 { font-size: clamp(1.9rem, 4vw, 3.25rem); line-height: 1.05; margin: .4rem 0 0; letter-spacing: -.025em; }
+.sampleCopy small { text-transform: uppercase; font-weight: 650; letter-spacing: .12em; font-size: .75rem; }
+dialog { color-scheme: dark; background: #161b23; color: #f6f8fc; border: 1px solid #ffffff2e; border-radius: 1.25rem; width: min(24rem, 90%); padding: 1.5rem; }
+dialog::backdrop { background: #04060bbe; }
+dialog h2 { margin: 0; line-height: 1.15; }
+dialog input { width: 100%; font: inherit; padding: .5rem; }
+dialog button, .fixture-tools #check { background: #b9d6ff; color: #090b10; border-radius: 99px; font-weight: 650; padding: .5em 1.1em; border: 0; cursor: pointer; }
+dialog button { min-height: 2.75rem; }
+.fixture-tools #check:hover { background: white; }
+.fixture-tools select { min-width: 0; max-width: 100%; }
+.fixture-tools label { min-width: 0; max-width: 100%; }
+.fixture-results small { color: #bec7d4; }
+</style>
+<link id="theme" rel="stylesheet" href="../dist/theme.css">
+<link rel="stylesheet" href="03-art.css">
+</head>
+<body class="fixture-shell">
+<section class="fixture-panel" aria-labelledby="fixture-title">
+    <div id="tools" class="fixture-tools">
+        <h1 id="fixture-title">Home preview</h1>
+        <label>Viewport
+            <select id="size">
+                <option value="auto" selected>Fit window</option>
+                <option value="1366x768">Desktop · 1366 × 768</option>
+                <option value="1440x900">Large desktop · 1440 × 900</option>
+                <option value="1024x500">Short desktop · 1024 × 500</option>
+                <option value="390x844">Phone · 390 × 844</option>
+            </select>
+        </label>
+        <label>Titles
+            <select id="count">
+                <option value="0">Zero</option>
+                <option value="1">One</option>
+                <option value="8" selected>Many</option>
+            </select>
+        </label>
+        <label>Shelves
+            <select id="shelves">
+                <option value="both">Both</option>
+                <option value="resume">Continue only</option>
+                <option value="nextup">Next only</option>
+                <option value="none">Neither</option>
+            </select>
+        </label>
+        <label class="fixture-switch"><input id="styled" type="checkbox" checked> Theme</label>
+        <label class="fixture-switch"><input id="rtl" type="checkbox"> RTL</label>
+        <label class="fixture-switch"><input id="banner" type="checkbox"> Test banner</label>
+        <button id="check" type="button">Check layout</button>
+    </div>
+    <details class="fixture-results">
+        <summary>Layout checks · Synthetic titles and artwork</summary>
+        <small>This demo uses simplified Jellyfin markup. The optional banner tests spacing only.</small>
+        <output id="results" aria-live="polite">Run a layout check to see the results.</output>
+    </details>
+</section>
+<div class="fixture-viewport"><iframe id="preview" title="Jellyfin Home viewport"></iframe></div>
+<template id="scene">
+    <header class="skinHeader skinHeader-withBackground">
+        <div class="headerTop">
+            <div class="headerLeft">
+                <button type="button" class="emby-button headerButton mainDrawerButton" aria-label="Choose preview shelves"><span class="headerIcon" aria-hidden="true"></span></button>
+                <span class="pageTitle">Home</span>
+            </div>
+            <div class="headerRight">
+                <button type="button" class="emby-button headerButton headerSearchButton" aria-label="Search"><span class="headerIcon" aria-hidden="true"></span></button>
+            </div>
+        </div>
+    </header>
+    <main id="indexPage" class="page homePage">
+        <div id="homeTab" class="tabContent pageTabContent">
+            <div class="sections homeSectionsContainer"></div>
+        </div>
+    </main>
+</template>
+<script src="03-home.js"></script>
+</body>
+</html>

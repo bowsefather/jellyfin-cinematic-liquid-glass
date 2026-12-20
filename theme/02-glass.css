@@ -1,0 +1,94 @@
+/* Start with a solid surface on each eligible control. */
+:where(.itemDetailPage .mainDetailButtons > button:enabled).detailButton,
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled {
+    --jfgl-control-rim: var(--jfgl-glass-quiet-rim);
+    --jfgl-control-top: var(--jfgl-glass-quiet-top);
+    --jfgl-control-shadow:
+        inset 0 1px 0 var(--jfgl-control-top),
+        inset 0 0 0 1px var(--jfgl-control-rim),
+        0 0 0 1px var(--jfgl-active-edge, var(--jfgl-control-edge)),
+        0 0 0 2px var(--jfgl-focus-outer),
+        var(--jfgl-glass-shadow);
+    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
+    box-shadow: var(--jfgl-control-shadow);
+    color: var(--jfgl-text);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:enabled {
+    border-radius: var(--jfgl-radius-card);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled {
+    border-radius: var(--jfgl-radius-pill);
+}
+
+.dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
+    background-color: var(--jfgl-solid-fill, var(--jfgl-active-fill, var(--jfgl-surface)));
+    border-radius: var(--jfgl-radius-panel);
+    box-shadow:
+        inset 0 1px 0 var(--jfgl-glass-quiet-top),
+        inset 0 0 0 1px var(--jfgl-glass-quiet-rim),
+        var(--jfgl-glass-shadow);
+    color: var(--jfgl-text);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-active-filter, none));
+}
+
+@media (hover: hover) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.show-focus:focus) {
+        --jfgl-active-edge: var(--jfgl-accent);
+        color: var(--jfgl-accent);
+    }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled,
+    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled,
+    .dialogContainer > .dialog.centeredDialog.opened:not(.dialog-fixedSize) {
+        --jfgl-active-fill: var(--jfgl-glass-quiet-fill);
+        --jfgl-active-filter: var(--jfgl-glass-quiet-filter);
+    }
+
+    /* Use the loaded local or shared artwork state exposed by the classic view. */
+    .itemDetailPage:has(> .itemBackdrop[style*="background-image"]) .mainDetailButtons > button.detailButton:enabled,
+    html:has(.backdropImage.displayingBackdropImage) .itemDetailPage .mainDetailButtons > button.detailButton:enabled {
+        --jfgl-active-fill: var(--jfgl-glass-art-fill);
+        --jfgl-active-filter: var(--jfgl-glass-art-filter);
+        --jfgl-control-rim: var(--jfgl-glass-art-rim);
+        --jfgl-control-top: var(--jfgl-glass-art-top);
+    }
+}
+
+/*
+ * For a CSS-only low-effects choice, append this rule after the bundle:
+ * :root {
+ *     --jfgl-solid-fill: var(--jfgl-surface);
+ *     --jfgl-filter-override: none;
+ * }
+ */
+html[data-jfgl-effects="low"] {
+    --jfgl-solid-fill: var(--jfgl-surface);
+    --jfgl-filter-override: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --jfgl-solid-fill: var(--jfgl-surface);
+        --jfgl-filter-override: none;
+    }
+}
+
+@media (forced-colors: active) {
+    :root {
+        --jfgl-solid-fill: Canvas;
+        --jfgl-filter-override: none;
+        --jfgl-focus: Highlight;
+    }
+
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(:focus) {
+        /* The stock emby-button rule also suppresses non-focus outlines. */
+        outline: 1px solid ButtonText !important;
+    }
+}

@@ -1,0 +1,32 @@
+✔ numeric order and reproducible output (112.785215ms)
+✔ missing foundation (53.824907ms)
+✔ duplicate number (52.851383ms)
+✔ bad filename (51.11913ms)
+✔ remote import (49.212879ms)
+✔ escaped import (51.705402ms)
+✔ unclosed block (61.671003ms)
+✔ mismatched delimiter (56.195044ms)
+✔ unclosed comment (48.351559ms)
+✔ unclosed string (46.781114ms)
+Minimum token contrast {
+  text: '8.28',
+  muted: '5.16',
+  focus: '5.92',
+  edge: '4.29',
+  separator: '13.24'
+}
+✔ token contrast on composited art, quiet glass and solid settings (1.903653ms)
+✔ shell modules have no remote dependencies or generated class hashes (1.04425ms)
+✔ header decoration cannot intercept input and stacking stays local (0.537363ms)
+✔ active navigation has a non-colour cue and visible focus (0.256012ms)
+✔ visibility and scrolling remain owned by Jellyfin (0.453267ms)
+✔ pre-authentication backdrop is neutral and hidden (0.165387ms)
+✔ fixture references the integrated stylesheet and local script (0.392787ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 672.972818

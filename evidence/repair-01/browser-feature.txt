@@ -1,0 +1,4 @@
+PASS real muted WebM, manual pause across scroll, native resume dispatch, release and teardown (synthetic)
+PASS still fallback ?bad
+PASS still fallback ?deny
+PASS no automatic stream under reduced motion, manual playback, competing media release

@@ -1,0 +1,50 @@
+/* Jellyfin Web classic Dark. Shared values for the foundation and later modules. */
+:root {
+    --jfgl-bg: #090b10;
+    --jfgl-surface: #161b23;
+    --jfgl-text: #f6f8fc;
+    --jfgl-muted: #bec7d4;
+    --jfgl-accent: #b9d6ff;
+
+    --jfgl-glass-art-fill: rgba(9, 11, 16, 0.74);
+    --jfgl-glass-art-rim: rgba(255, 255, 255, 0.18);
+    --jfgl-glass-art-top: rgba(255, 255, 255, 0.24);
+    --jfgl-glass-art-filter: blur(20px) saturate(125%);
+    --jfgl-glass-quiet-fill: rgba(22, 27, 35, 0.82);
+    --jfgl-glass-quiet-rim: rgba(255, 255, 255, 0.09);
+    --jfgl-glass-quiet-top: rgba(255, 255, 255, 0.13);
+    --jfgl-glass-quiet-filter: blur(8px);
+    --jfgl-glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+    --jfgl-control-edge: #a9b6c9;
+
+    --jfgl-font: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+    --jfgl-type-body: 1rem;
+    --jfgl-type-meta: 0.875rem;
+    --jfgl-type-heading: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+    --jfgl-radius-card: 0.75rem;
+    --jfgl-radius-panel: 1.25rem;
+    --jfgl-radius-pill: 999px;
+    --jfgl-space-unit: 0.25rem;
+    --jfgl-space-shelf: clamp(2rem, 1.6rem + 0.8vw, 2.75rem);
+    --jfgl-space-gutter: clamp(1rem, 4.45vw, 5rem);
+
+    --jfgl-focus: var(--jfgl-accent);
+    --jfgl-focus-outer: var(--jfgl-bg);
+    --jfgl-focus-width: 3px;
+    --jfgl-focus-offset: 2px;
+    --jfgl-motion-control: 150ms;
+    --jfgl-motion-expand: 210ms;
+    --jfgl-motion-art: 450ms;
+}
+
+html.layout-tv {
+    --jfgl-focus-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --jfgl-motion-control: 0ms;
+        --jfgl-motion-expand: 0ms;
+        --jfgl-motion-art: 0ms;
+    }
+}

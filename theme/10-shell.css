@@ -1,0 +1,130 @@
+/* Classic header decoration follows the stock rows and Headroom transform. */
+.skinHeader.skinHeader-withBackground {
+    background: transparent;
+    color: var(--jfgl-text);
+}
+
+.skinHeader.skinHeader-withBackground::before {
+    content: "";
+    position: absolute;
+    inset: var(--jfgl-header-inset-top, 0px) var(--jfgl-header-inset-side, 0px) 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--jfgl-solid-fill, var(--jfgl-header-fill, var(--jfgl-surface)));
+    border-radius: var(--jfgl-header-radius, 0);
+    box-shadow:
+        inset 0 1px 0 var(--jfgl-header-top, var(--jfgl-glass-quiet-top)),
+        inset 0 0 0 1px var(--jfgl-header-rim, var(--jfgl-glass-quiet-rim)),
+        var(--jfgl-glass-shadow);
+    -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
+    backdrop-filter: var(--jfgl-filter-override, var(--jfgl-header-filter, none));
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .skinHeader.skinHeader-withBackground {
+        --jfgl-header-fill: var(--jfgl-glass-quiet-fill);
+        --jfgl-header-filter: var(--jfgl-glass-quiet-filter);
+    }
+
+    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
+        .backdropImage.displayingBackdropImage,
+        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
+    ) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-fill: var(--jfgl-glass-art-fill);
+        --jfgl-header-filter: var(--jfgl-glass-art-filter);
+        --jfgl-header-top: var(--jfgl-glass-art-top);
+        --jfgl-header-rim: var(--jfgl-glass-art-rim);
+    }
+}
+
+@media (min-width: 60em) and (min-height: 32em) {
+    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
+        .backdropImage.displayingBackdropImage,
+        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
+    ) .skinHeader.skinHeader-withBackground {
+        --jfgl-header-inset-side: clamp(0.75rem, 4.45vw, 4rem);
+        --jfgl-header-inset-top: 0.25rem;
+        --jfgl-header-radius: var(--jfgl-radius-panel);
+        padding-left: max(env(safe-area-inset-left), calc(var(--jfgl-header-inset-side) + 0.5em));
+        padding-right: max(env(safe-area-inset-right), calc(var(--jfgl-header-inset-side) + 0.5em));
+    }
+}
+
+.mainDrawer {
+    background-color: var(--jfgl-surface);
+    color: var(--jfgl-text);
+}
+
+.skinHeader .emby-tab-button:enabled {
+    color: var(--jfgl-muted);
+}
+
+.skinHeader .emby-tab-button-active:enabled,
+.skinHeader .emby-tab-button:enabled:hover {
+    color: var(--jfgl-text);
+}
+
+.skinHeader .emby-tab-button-active,
+.mainDrawer .navMenuOption-selected .navMenuOptionText {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
+}
+
+.skinHeader .headerButton:focus,
+.skinHeader .emby-tab-button:focus,
+.mainDrawer .navMenuOption:focus {
+    /* Stock button styles suppress their outlines with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+    outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
+    box-shadow: inset 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-focus-outer);
+}
+
+@media (pointer: coarse) {
+    html.layout-mobile .skinHeader.skinHeader-withBackground .headerTop {
+        padding-block: 0.25em;
+    }
+
+    html.layout-mobile .skinHeader button.headerButton,
+    html.layout-mobile .skinHeader .emby-tab-button,
+    html.layout-mobile .mainDrawer .navMenuOption {
+        box-sizing: border-box;
+        min-block-size: 44px;
+        min-inline-size: 44px;
+    }
+
+    html.layout-mobile .skinHeader button.headerButton {
+        justify-content: center;
+        margin-inline: 0;
+    }
+
+    html.layout-mobile .skinHeader .headerLeft {
+        min-inline-size: min(88px, 100%);
+    }
+
+    html.layout-mobile .skinHeader .headerRight {
+        min-inline-size: 0;
+        justify-content: flex-start;
+        justify-content: safe flex-end;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    html.layout-mobile .skinHeader .headerRight::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skinHeader.headroom,
+    .skinHeader .headerButton,
+    .skinHeader .emby-tab-button {
+        transition-duration: var(--jfgl-motion-control);
+    }
+}
+
+@media (forced-colors: active) {
+    .skinHeader.skinHeader-withBackground::before {
+        border-block-end: 1px solid CanvasText;
+    }
+}

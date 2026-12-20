@@ -1,0 +1,245 @@
+TAP version 13
+# Subtest: numeric order and reproducible output
+ok 1 - numeric order and reproducible output
+  ---
+  duration_ms: 123.501518
+  type: 'test'
+  ...
+# Subtest: missing foundation
+ok 2 - missing foundation
+  ---
+  duration_ms: 55.127281
+  type: 'test'
+  ...
+# Subtest: duplicate number
+ok 3 - duplicate number
+  ---
+  duration_ms: 54.1085
+  type: 'test'
+  ...
+# Subtest: bad filename
+ok 4 - bad filename
+  ---
+  duration_ms: 57.478278
+  type: 'test'
+  ...
+# Subtest: remote import
+ok 5 - remote import
+  ---
+  duration_ms: 54.577151
+  type: 'test'
+  ...
+# Subtest: escaped import
+ok 6 - escaped import
+  ---
+  duration_ms: 43.998467
+  type: 'test'
+  ...
+# Subtest: unclosed block
+ok 7 - unclosed block
+  ---
+  duration_ms: 56.00966
+  type: 'test'
+  ...
+# Subtest: mismatched delimiter
+ok 8 - mismatched delimiter
+  ---
+  duration_ms: 54.50252
+  type: 'test'
+  ...
+# Subtest: unclosed comment
+ok 9 - unclosed comment
+  ---
+  duration_ms: 45.122773
+  type: 'test'
+  ...
+# Subtest: unclosed string
+ok 10 - unclosed string
+  ---
+  duration_ms: 47.441898
+  type: 'test'
+  ...
+# Subtest: preview fits first/last/top/bottom cards and small viewport
+ok 11 - preview fits first/last/top/bottom cards and small viewport
+  ---
+  duration_ms: 1.196202
+  type: 'test'
+  ...
+# Subtest: card admission uses active visible identity, exact response and abort; action invalidates on recycled anchor
+ok 12 - card admission uses active visible identity, exact response and abort; action invalidates on recycled anchor
+  ---
+  duration_ms: 1.355887
+  type: 'test'
+  ...
+# Minimum token contrast {
+#   text: '8.28',
+#   muted: '5.16',
+#   focus: '5.92',
+#   edge: '4.29',
+#   separator: '13.24'
+# }
+# Subtest: token contrast on composited art, quiet glass and solid settings
+ok 13 - token contrast on composited art, quiet glass and solid settings
+  ---
+  duration_ms: 4.672591
+  type: 'test'
+  ...
+# Subtest: source patch carries exact standalone CSS and wires it to the initial main entry
+ok 14 - source patch carries exact standalone CSS and wires it to the initial main entry
+  ---
+  duration_ms: 1.504045
+  type: 'test'
+  ...
+# Subtest: compiled artifact check rejects absent, unlinked and incomplete theme CSS
+ok 15 - compiled artifact check rejects absent, unlinked and incomplete theme CSS
+  ---
+  duration_ms: 34.450491
+  type: 'test'
+  ...
+# Subtest: home rules stay scoped and do not change navigation or native visibility
+ok 16 - home rules stay scoped and do not change navigation or native visibility
+  ---
+  duration_ms: 1.736447
+  type: 'test'
+  ...
+# Subtest: native progress geometry and scroll behavior remain untouched
+ok 17 - native progress geometry and scroll behavior remain untouched
+  ---
+  duration_ms: 0.670738
+  type: 'test'
+  ...
+# Subtest: video sizing uses the native playback monitor and adapts to target widths
+ok 18 - video sizing uses the native playback monitor and adapts to target widths
+  ---
+  duration_ms: 0.648915
+  type: 'test'
+  ...
+# Subtest: local fixture covers empty, single, many and independent shelves
+ok 19 - local fixture covers empty, single, many and independent shelves
+  ---
+  duration_ms: 0.389654
+  type: 'test'
+  ...
+# Subtest: Home fixture preserves row order, progress and episode context across 24 scenarios
+ok 20 - Home fixture preserves row order, progress and episode context across 24 scenarios
+  ---
+  duration_ms: 1.479479
+  type: 'test'
+  ...
+# Subtest: all flags off leaves the stock tree alone, with or without optional modules
+ok 21 - all flags off leaves the stock tree alone, with or without optional modules
+  ---
+  duration_ms: 2.317272
+  type: 'test'
+  ...
+# Subtest: absent plugin leaves one hidden host before stock shelves with zero data or action requests
+ok 22 - absent plugin leaves one hidden host before stock shelves with zero data or action requests
+  ---
+  duration_ms: 0.43463
+  type: 'test'
+  ...
+# Subtest: ten visits and repeated mount/resume calls leave one host and one action binding
+ok 23 - ten visits and repeated mount/resume calls leave one host and one action binding
+  ---
+  duration_ms: 9.896915
+  type: 'test'
+  ...
+# Subtest: account switch aborts old requests and title and discards a late metadata reply
+ok 24 - account switch aborts old requests and title and discards a late metadata reply
+  ---
+  duration_ms: 1.471097
+  type: 'test'
+  ...
+# Subtest: server-visible items gate metadata, artwork, native actions and local trailers
+ok 25 - server-visible items gate metadata, artwork, native actions and local trailers
+  ---
+  duration_ms: 1.067272
+  type: 'test'
+  ...
+# Subtest: artwork keeps client base path and title change cancels work scoped to the former artwork
+ok 26 - artwork keeps client base path and title change cancels work scoped to the former artwork
+  ---
+  duration_ms: 1.297992
+  type: 'test'
+  ...
+# Subtest: enabled modules are independent and cleanup and low effects are scoped to the view
+ok 27 - enabled modules are independent and cleanup and low effects are scoped to the view
+  ---
+  duration_ms: 1.934449
+  type: 'test'
+  ...
+# Subtest: each individual feature switch suppresses only its own module; low effects restores prior value
+ok 28 - each individual feature switch suppresses only its own module; low effects restores prior value
+  ---
+  duration_ms: 0.876501
+  type: 'test'
+  ...
+# Subtest: warm and cool yield distinct restrained hues; monochrome, black, white and alpha fall back
+ok 29 - warm and cool yield distinct restrained hues; monochrome, black, white and alpha fall back
+  ---
+  duration_ms: 3.054078
+  type: 'test'
+  ...
+# Subtest: scope rejects delayed stale artwork, caches by revision and clears account scope
+ok 30 - scope rejects delayed stale artwork, caches by revision and clears account scope
+  ---
+  duration_ms: 1.422075
+  type: 'test'
+  ...
+# Subtest: cumulative patch applies and reverses against reconstructed hunk contexts (not upstream)
+ok 31 - cumulative patch applies and reverses against reconstructed hunk contexts (not upstream)
+  ---
+  duration_ms: 46.11219
+  type: 'test'
+  ...
+# Subtest: synthetic directory swap and CSS rollback preserve original bytes and unrelated preferences
+ok 32 - synthetic directory swap and CSS rollback preserve original bytes and unrelated preferences
+  ---
+  duration_ms: 15.289515
+  type: 'test'
+  ...
+# Subtest: shell modules have no remote dependencies or generated class hashes
+ok 33 - shell modules have no remote dependencies or generated class hashes
+  ---
+  duration_ms: 1.293024
+  type: 'test'
+  ...
+# Subtest: header decoration cannot intercept input and stacking stays local
+ok 34 - header decoration cannot intercept input and stacking stays local
+  ---
+  duration_ms: 1.587658
+  type: 'test'
+  ...
+# Subtest: active navigation has a non-colour cue and visible focus
+ok 35 - active navigation has a non-colour cue and visible focus
+  ---
+  duration_ms: 0.327412
+  type: 'test'
+  ...
+# Subtest: visibility and scrolling remain owned by Jellyfin
+ok 36 - visibility and scrolling remain owned by Jellyfin
+  ---
+  duration_ms: 0.561177
+  type: 'test'
+  ...
+# Subtest: pre-authentication backdrop is neutral and hidden
+ok 37 - pre-authentication backdrop is neutral and hidden
+  ---
+  duration_ms: 0.266733
+  type: 'test'
+  ...
+# Subtest: fixture references the integrated stylesheet and local script
+ok 38 - fixture references the integrated stylesheet and local script
+  ---
+  duration_ms: 0.344538
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 684.243208

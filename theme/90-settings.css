@@ -1,0 +1,8 @@
+/* Native user preferences, including the recovery controls. */
+.userPreferencesPage .settingsContainer :is(.sectionTitle,h2) {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.02em}
+.userPreferencesPage .settingsContainer :is(.fieldDescription,.MuiFormHelperText-root) {overflow-wrap:anywhere;line-height:1.5}
+#displayPreferencesPage #txtLocalCustomCss {background-color:var(--jfgl-surface);border-radius:.5rem;max-inline-size:100%;font-family:monospace}
+#displayPreferencesPage :is(#txtLocalCustomCss,#chkDisableCustomCss):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
+.userPreferencesPage .settingsContainer .MuiOutlinedInput-root:not(.Mui-disabled) {background-color:var(--jfgl-surface);border-radius:.5rem}
+.userPreferencesPage .settingsContainer .MuiButtonBase-root.Mui-focusVisible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
+@media(forced-colors:active){#displayPreferencesPage :is(#txtLocalCustomCss,#chkDisableCustomCss):focus-visible,.userPreferencesPage .settingsContainer .MuiButtonBase-root.Mui-focusVisible{outline-color:Highlight!important}}

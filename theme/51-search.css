@@ -1,0 +1,12 @@
+/* Retain SearchFields' native flex/TV alphabet input and native result groups. */
+#searchPage .searchFieldsInner {background:var(--jfgl-surface);border:1px solid var(--jfgl-control-edge);border-radius:var(--jfgl-radius-panel);padding:.4rem .8rem;gap:.6rem}
+#searchPage .searchFieldsInner:focus-within {border-color:var(--jfgl-focus);box-shadow:0 0 0 2px var(--jfgl-focus)}
+#searchPage .searchFieldsInner .inputContainer {min-inline-size:0}
+#searchPage #searchTextInput {font-family:var(--jfgl-font);color:var(--jfgl-text);background:transparent}
+#searchPage .searchfields-icon {color:var(--jfgl-muted)}
+.jfgl-search-clear {flex:none;min-block-size:44px;min-inline-size:44px;border:1px solid var(--jfgl-control-edge);border-radius:var(--jfgl-radius-pill);background:var(--jfgl-surface);color:var(--jfgl-text);cursor:pointer}
+.jfgl-search-clear:focus-visible {outline:3px solid var(--jfgl-focus);outline-offset:2px}
+#searchPage .searchSuggestionsList .button-link {color:var(--jfgl-accent);overflow-wrap:anywhere}
+#searchPage .searchResults .sectionTitle {font-size:var(--jfgl-type-heading)}
+#searchPage .noItemsMessage,.jfgl-search-error {overflow-wrap:anywhere;color:var(--jfgl-muted)}
+@media(forced-colors:active){#searchPage .searchFieldsInner:focus-within,.jfgl-search-clear:focus-visible{outline:3px solid Highlight}}

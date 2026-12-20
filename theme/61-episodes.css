@@ -1,0 +1,10 @@
+/* Native Next Up and season/episode lists: no CSS-driven ordering or hidden state. */
+.itemDetailPage .nextUpSection:not(.hide) {border-inline-start:3px solid var(--jfgl-accent);padding-inline-start:1rem;background:linear-gradient(90deg,var(--jfgl-wash,transparent),transparent 70%)}
+.itemDetailPage .nextUpSection .sectionTitle {color:var(--jfgl-text)}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible,.moreFromSeasonSection) .listItem {border-radius:.5rem;border-color:#ffffff1c}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItemImage {border-radius:.45rem}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItemBodyText {overflow-wrap:anywhere}
+.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:focus-visible,
+.itemDetailPage .nextUpSection .cardContent:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
+@media(hover:hover){.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:hover{background-color:#ffffff0c}}
+@media(forced-colors:active){.itemDetailPage :is(#childrenCollapsible,#listChildrenCollapsible) .listItem:focus-visible,.itemDetailPage .nextUpSection .cardContent:focus-visible{outline-color:Highlight!important}}

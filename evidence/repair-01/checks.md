@@ -1,0 +1,4 @@
+- 38/38 Node tests passed (Node 22.16.0). Existing synthetic Chromium media/card regression scripts passed. Inline CSS login fixture was checked at 1440×900 and 390×844: visible form, border radius >=16px, nontransparent background; both passed.
+- Browser navigation to local HTTP and intercepted fixture URL was blocked by administrator policy. Linked stylesheet browser test was not completed; retained failing log and test for a permitted environment. Did not bypass policy.
+- `git ls-remote https://github.com/jellyfin/jellyfin-web.git HEAD` failed to resolve GitHub. Pinned webpack config inspected via web (commit 0a580ce8df89282dfd120b6d5efb8e106da23bd5); actual patch/build and live verification not executed.
+- No screenshot from the user's media library or credentials included. User's visual report demonstrates the previous preview was inadequate; it does not establish every cause of the runtime failure.

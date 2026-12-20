@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" class="layout-desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jellyfin foundation reference fixture</title>
+<style>
+/* Fixture layout and synthetic artwork only. No theme rules. */
+.hide { display: none !important; } /* Minimal stock visibility behavior */
+body { color: #f6f8fc; background: #090b10; } /* Minimal stock Dark text and canvas */
+.button-flat { color: inherit; } /* Minimal stock action text */
+.fixture-art { position: relative; padding: 36px; min-height: 160px; }
+.fixture-bright { --fixture-art: #fff; background: #fff; }
+.fixture-dark { --fixture-art: #000; background: #000; }
+.fixture-backdrop-marker { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+#art .itemBackdrop { position: absolute; inset: 0; pointer-events: none; }
+#art .mainDetailButtons, .fixture-note { position: relative; }
+.fixture-sample { min-height: 54px; }
+.fixture-settings { padding: 24px 36px; }
+.fixture-note { z-index: 1; margin: 0 0 12px; color: #f6f8fc; font: 16px system-ui; background: #090b10; width: fit-content; padding: 4px 8px; }
+#fixture-muted { color: var(--jfgl-muted); }
+#fixture-controls, #fixture-results { margin: 12px 36px; }
+#fixture-results { white-space: pre-wrap; }
+[hidden] { display: none !important; }
+</style>
+<link id="theme-bundle" rel="stylesheet" href="../dist/theme.css">
+</head>
+<body>
+<div class="backdropContainer fixture-backdrop-marker" aria-hidden="true">
+<div class="backdropImage displayingBackdropImage"></div>
+</div>
+<section class="fixture-art fixture-bright" id="art">
+<p class="fixture-note">Synthetic artwork</p>
+<div class="page itemDetailPage selfBackdropPage">
+<div id="itemBackdrop" class="itemBackdrop" style="background-image: linear-gradient(var(--fixture-art), var(--fixture-art))" aria-hidden="true"></div>
+<div class="mainDetailButtons focuscontainer-x">
+<button class="button-flat detailButton btnPlay fixture-sample"><span class="detailButton-content">Play sample</span></button>
+</div>
+</div>
+</section>
+<span id="fixture-muted" hidden>Muted token</span>
+<section class="fixture-settings">
+<div class="page libraryPage userPreferencesPage" id="displayPreferencesPage">
+<div class="settingsContainer"><form>
+<h2>Display settings</h2>
+<label>Theme <select is="emby-select" id="selectTheme"><option>Dark</option></select></label>
+<label>Library page size <input is="emby-input" id="txtLibraryPageSize" type="number" value="20"></label>
+<button type="button">Save</button>
+</form></div>
+</div>
+</section>
+<div class="dialogContainer hide">
+<div class="dialog centeredDialog"><button type="button">Close</button></div>
+</div>
+<div class="dialogBackdrop hide"></div>
+<div class="page hide" id="hiddenPage">Hidden page</div>
+<div id="fixture-controls" hidden>
+<button type="button" id="switch-art">Switch artwork</button>
+<button type="button" id="switch-low">Toggle low effects</button>
+<a href="?test=1">Run checks</a>
+</div>
+<pre id="fixture-results" hidden></pre>
+<script src="01-foundation.js"></script>
+</body>
+</html>

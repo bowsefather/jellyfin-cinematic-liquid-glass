@@ -1,0 +1,191 @@
+TAP version 13
+# Subtest: numeric order and reproducible output
+ok 1 - numeric order and reproducible output
+  ---
+  duration_ms: 125.913106
+  type: 'test'
+  ...
+# Subtest: missing foundation
+ok 2 - missing foundation
+  ---
+  duration_ms: 33.772755
+  type: 'test'
+  ...
+# Subtest: duplicate number
+ok 3 - duplicate number
+  ---
+  duration_ms: 36.442837
+  type: 'test'
+  ...
+# Subtest: bad filename
+ok 4 - bad filename
+  ---
+  duration_ms: 34.481353
+  type: 'test'
+  ...
+# Subtest: remote import
+ok 5 - remote import
+  ---
+  duration_ms: 45.556876
+  type: 'test'
+  ...
+# Subtest: escaped import
+ok 6 - escaped import
+  ---
+  duration_ms: 43.530857
+  type: 'test'
+  ...
+# Subtest: unclosed block
+ok 7 - unclosed block
+  ---
+  duration_ms: 38.996746
+  type: 'test'
+  ...
+# Subtest: mismatched delimiter
+ok 8 - mismatched delimiter
+  ---
+  duration_ms: 38.178912
+  type: 'test'
+  ...
+# Subtest: unclosed comment
+ok 9 - unclosed comment
+  ---
+  duration_ms: 36.298963
+  type: 'test'
+  ...
+# Subtest: unclosed string
+ok 10 - unclosed string
+  ---
+  duration_ms: 39.710123
+  type: 'test'
+  ...
+# Minimum token contrast {
+#   text: '8.28',
+#   muted: '5.16',
+#   focus: '5.92',
+#   edge: '4.29',
+#   separator: '13.24'
+# }
+# Subtest: token contrast on composited art, quiet glass and solid settings
+ok 11 - token contrast on composited art, quiet glass and solid settings
+  ---
+  duration_ms: 5.455274
+  type: 'test'
+  ...
+# Subtest: home rules stay scoped and do not change navigation or native visibility
+ok 12 - home rules stay scoped and do not change navigation or native visibility
+  ---
+  duration_ms: 1.962314
+  type: 'test'
+  ...
+# Subtest: native progress geometry and scroll behavior remain untouched
+ok 13 - native progress geometry and scroll behavior remain untouched
+  ---
+  duration_ms: 0.786364
+  type: 'test'
+  ...
+# Subtest: video sizing uses the native playback monitor and adapts to target widths
+ok 14 - video sizing uses the native playback monitor and adapts to target widths
+  ---
+  duration_ms: 0.559999
+  type: 'test'
+  ...
+# Subtest: local fixture covers empty, single, many and independent shelves
+ok 15 - local fixture covers empty, single, many and independent shelves
+  ---
+  duration_ms: 0.867193
+  type: 'test'
+  ...
+# Subtest: Home fixture preserves row order, progress and episode context across 24 scenarios
+ok 16 - Home fixture preserves row order, progress and episode context across 24 scenarios
+  ---
+  duration_ms: 2.244232
+  type: 'test'
+  ...
+# Subtest: all flags off leaves the stock tree alone, with or without optional modules
+ok 17 - all flags off leaves the stock tree alone, with or without optional modules
+  ---
+  duration_ms: 4.663222
+  type: 'test'
+  ...
+# Subtest: absent plugin leaves one hidden host before stock shelves with zero data or action requests
+ok 18 - absent plugin leaves one hidden host before stock shelves with zero data or action requests
+  ---
+  duration_ms: 0.535272
+  type: 'test'
+  ...
+# Subtest: ten visits and repeated mount/resume calls leave one host and one action binding
+ok 19 - ten visits and repeated mount/resume calls leave one host and one action binding
+  ---
+  duration_ms: 9.089523
+  type: 'test'
+  ...
+# Subtest: account switch aborts old requests and title and discards a late metadata reply
+ok 20 - account switch aborts old requests and title and discards a late metadata reply
+  ---
+  duration_ms: 1.194438
+  type: 'test'
+  ...
+# Subtest: server-visible items gate metadata, artwork, native actions and local trailers
+ok 21 - server-visible items gate metadata, artwork, native actions and local trailers
+  ---
+  duration_ms: 0.717181
+  type: 'test'
+  ...
+# Subtest: artwork keeps client base path and title change cancels work scoped to the former artwork
+ok 22 - artwork keeps client base path and title change cancels work scoped to the former artwork
+  ---
+  duration_ms: 1.121479
+  type: 'test'
+  ...
+# Subtest: enabled modules are independent and cleanup and low effects are scoped to the view
+ok 23 - enabled modules are independent and cleanup and low effects are scoped to the view
+  ---
+  duration_ms: 1.711593
+  type: 'test'
+  ...
+# Subtest: shell modules have no remote dependencies or generated class hashes
+ok 24 - shell modules have no remote dependencies or generated class hashes
+  ---
+  duration_ms: 1.334224
+  type: 'test'
+  ...
+# Subtest: header decoration cannot intercept input and stacking stays local
+ok 25 - header decoration cannot intercept input and stacking stays local
+  ---
+  duration_ms: 2.092878
+  type: 'test'
+  ...
+# Subtest: active navigation has a non-colour cue and visible focus
+ok 26 - active navigation has a non-colour cue and visible focus
+  ---
+  duration_ms: 0.37146
+  type: 'test'
+  ...
+# Subtest: visibility and scrolling remain owned by Jellyfin
+ok 27 - visibility and scrolling remain owned by Jellyfin
+  ---
+  duration_ms: 0.576693
+  type: 'test'
+  ...
+# Subtest: pre-authentication backdrop is neutral and hidden
+ok 28 - pre-authentication backdrop is neutral and hidden
+  ---
+  duration_ms: 0.324209
+  type: 'test'
+  ...
+# Subtest: fixture references the integrated stylesheet and local script
+ok 29 - fixture references the integrated stylesheet and local script
+  ---
+  duration_ms: 0.300595
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 596.869306

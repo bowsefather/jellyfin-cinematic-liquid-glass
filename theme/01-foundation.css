@@ -1,0 +1,29 @@
+/* Set type on the detail content container. Icons retain their own font rule. */
+.itemDetailPage .mainDetailButtons > button.detailButton .detailButton-content {
+    font-family: var(--jfgl-font);
+}
+
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
+    font-family: var(--jfgl-font);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:focus,
+#displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]):enabled:focus {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus);
+    outline-offset: var(--jfgl-focus-offset);
+    box-shadow:
+        0 0 0 calc(var(--jfgl-focus-width) + var(--jfgl-focus-offset) + 2px) var(--jfgl-focus-outer),
+        var(--jfgl-control-shadow, 0 0 0 transparent);
+}
+
+.itemDetailPage .mainDetailButtons > button.detailButton:focus {
+    /* Jellyfin's emby-button suppresses its outline with !important. */
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .itemDetailPage .mainDetailButtons > button.detailButton,
+    #displayPreferencesPage .settingsContainer :is(select[is="emby-select"], input[is="emby-input"]) {
+        transition-duration: var(--jfgl-motion-control);
+    }
+}

@@ -1,0 +1,38 @@
+/* Project-owned feature only. Native shelves never depend on this module. */
+jfgl-feature[hidden], jfgl-feature [hidden] { display: none !important; }
+jfgl-feature {
+    position: relative; display: grid; isolation: isolate; overflow: hidden;
+    min-block-size: clamp(22rem, 58vh, 33rem); align-items: end;
+    margin-block-end: 1rem; background: var(--jfgl-bg); color: var(--jfgl-text);
+}
+.jfgl-feature-art, .jfgl-feature-video, .jfgl-feature-fade {
+    position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none;
+}
+.jfgl-feature-art, .jfgl-feature-video { object-fit: cover; object-position: center 35%; }
+.jfgl-feature-video { opacity: 0; transition: opacity var(--jfgl-motion-art); }
+jfgl-feature[data-jfgl-preview="playing"] .jfgl-feature-video { opacity: 1; }
+.jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%), linear-gradient(90deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
+:dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%),linear-gradient(270deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
+.jfgl-feature-content { position: relative; padding: 4rem var(--jfgl-home-gutter,var(--jfgl-space-gutter)) 2rem; max-inline-size: 34rem; }
+.jfgl-feature-title { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.08; margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.jfgl-feature-logo { display: block; max-inline-size: 100%; max-block-size: 7rem; object-fit: contain; object-position: start center; }
+.jfgl-feature-facts { color: var(--jfgl-muted); font-size: var(--jfgl-type-meta); margin: .5rem 0; }
+.jfgl-feature-overview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; margin: .75rem 0; }
+.jfgl-feature-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block-start: 1rem; }
+.jfgl-button { font: inherit; font-weight: 600; min-block-size: 44px; padding: .65rem 1.1rem; border: 1px solid var(--jfgl-control-edge); border-radius: var(--jfgl-radius-pill); background: var(--jfgl-solid-fill,var(--jfgl-glass-art-fill)); color: var(--jfgl-text); cursor: pointer; }
+.jfgl-button.jfgl-primary { background: var(--jfgl-text); color: var(--jfgl-bg); }
+.jfgl-button:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 3px; box-shadow: 0 0 0 2px var(--jfgl-bg); }
+.jfgl-button:disabled { opacity: .7; cursor: default; }
+@supports (backdrop-filter: blur(1px)) { .jfgl-button:not(.jfgl-primary) { backdrop-filter: var(--jfgl-filter-override,var(--jfgl-glass-art-filter)); } }
+@media (max-width: 48em) {
+    jfgl-feature { min-block-size: 23rem; }
+    .jfgl-feature-content { padding-block: 8rem 1rem; max-inline-size: none; }
+    .jfgl-feature-fade, :dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg) 12%,rgba(9,11,16,.94) 40%,transparent 85%); }
+    .jfgl-feature-overview { display: none; }
+}
+@media (max-height: 45em) and (min-width: 48.01em) { jfgl-feature { min-block-size: 20rem; } .jfgl-feature-content { padding-block: 2rem 1rem; } }
+@media (forced-colors: active) { .jfgl-button { border: 1px solid ButtonText; } .jfgl-button:focus-visible { outline-color: Highlight; } }
+.jfgl-feature-art { z-index: 0; }
+.jfgl-feature-video { z-index: 1; }
+.jfgl-feature-fade { z-index: 2; }
+.jfgl-feature-content { z-index: 3; }

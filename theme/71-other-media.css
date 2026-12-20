@@ -1,0 +1,10 @@
+/* Guide paint only: don't change the shared timeline widths, row heights or positions. */
+.tvguide .tvGuideHeader {color:var(--jfgl-text);background-color:var(--jfgl-surface)}
+.tvguide .guide-channelHeaderCell {border-color:#ffffff24}
+.tvguide .guideProgramNameText {font-weight:500}
+.tvguide :is(.programCell,.guide-channelHeaderCell):focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:-4px}
+.tvguide .guideProgramIndicator {border-radius:.3rem}
+#channelsTab .cardImageContainer {background-size:contain}
+/* Other media inherit library paint, never a forced image shape or picture filter. */
+.libraryPage .listItemBodyText {font-family:var(--jfgl-font)}
+@media(forced-colors:active){.tvguide :is(.programCell,.guide-channelHeaderCell):focus-visible{outline-color:Highlight!important}}

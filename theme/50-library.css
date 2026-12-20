@@ -1,0 +1,10 @@
+/* Paint native library surfaces without changing card or virtual-grid measurements. */
+.libraryPage:not(.itemDetailPage) :is(.sectionTitle,.pageTitle) {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.025em;color:var(--jfgl-text)}
+.libraryPage:not(.itemDetailPage) .cardBox .cardScalable {border-radius:var(--jfgl-radius-card);box-shadow:0 3px 12px #0004}
+.libraryPage:not(.itemDetailPage) .cardText-secondary {color:var(--jfgl-muted)}
+.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging) button {border-radius:var(--jfgl-radius-pill);transition:background-color var(--jfgl-motion-control)}
+.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging,.alphaPicker) button:focus-visible,
+.libraryPage:not(.itemDetailPage) .cardContent:focus-visible {outline:var(--jfgl-focus-width) solid var(--jfgl-focus)!important;outline-offset:-4px}
+.libraryPage:not(.itemDetailPage) .alphaPicker {background-color:var(--jfgl-glass-quiet-fill);border-radius:var(--jfgl-radius-card)}
+.libraryPage:not(.itemDetailPage) .noItemsMessage {color:var(--jfgl-muted);overflow-wrap:anywhere}
+@media(forced-colors:active){.libraryPage:not(.itemDetailPage) :is(.itemsViewSettingsContainer,.paging,.alphaPicker) button:focus-visible,.libraryPage:not(.itemDetailPage) .cardContent:focus-visible{outline-color:Highlight!important}}

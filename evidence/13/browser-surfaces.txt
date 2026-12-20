@@ -1,0 +1,10 @@
+Browser: 144.0.7559.96
+PASS 1366x768 desktop: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 1440x900 desktop: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 360x800 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 390x844 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 844x390 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 768x1024 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 1920x1080 tv: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+Baseline synthetic scroll: 61 intervals, median 16.70 ms, max 16.80 ms
+Theme synthetic scroll: 61 intervals, median 16.70 ms, max 16.80 ms

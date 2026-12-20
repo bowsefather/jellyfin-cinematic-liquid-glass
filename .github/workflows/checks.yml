@@ -1,0 +1,36 @@
+name: Theme checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check toolchain
+        run: |
+          node --version
+          npm --version
+          node -e 'if (+process.versions.node.split(".")[0] !== 24) process.exit(1)'
+      - name: Rebuild and test theme
+        run: |
+          node build.mjs
+          node --test
+          node integration/make-patch.mjs
+          git diff --exit-code -- dist/theme.css integration/patches/jfgl-v12.4.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jfgl-css-and-patch
+          path: |
+            dist/theme.css
+            integration/patches/jfgl-v12.4.patch
+          if-no-files-found: error

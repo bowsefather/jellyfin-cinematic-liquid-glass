@@ -1,0 +1,143 @@
+/* Original artwork for the synthetic home fixture. */
+.cardImageContainer[data-art] {
+    isolation: isolate;
+    overflow: hidden;
+    pointer-events: none;
+}
+.cardImageContainer[data-art]::before,
+.cardImageContainer[data-art]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* Copper Horizon */
+.cardImageContainer[data-art="0"] {
+    background:
+        radial-gradient(circle at 64% 44%, #fff1c4 0 11%, #fbbb75 11.5% 12%, transparent 12.5%),
+        radial-gradient(ellipse at 62% 64%, #e47954, transparent 59%),
+        linear-gradient(165deg, #3f294c, #a14c5a 56%, #f9a464);
+}
+.cardImageContainer[data-art="0"]::before {
+    background: linear-gradient(157deg, #fd9b68, #9e4a55 65%, #512d49);
+    clip-path: polygon(0 73%, 15% 61%, 25% 66%, 43% 43%, 61% 62%, 67% 57%, 86% 72%, 100% 60%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="0"]::after {
+    background: linear-gradient(139deg, #803d50 10%, #281b36 65%, #1c1528);
+    clip-path: polygon(0 68%, 21% 82%, 35% 77%, 51% 91%, 64% 82%, 76% 78%, 87% 83%, 100% 71%, 100% 100%, 0 100%);
+}
+
+/* The Glass Orchard */
+.cardImageContainer[data-art="1"] {
+    background:
+        radial-gradient(ellipse at 69% 34%, #d2ebc0, #77a998 21%, transparent 58%),
+        linear-gradient(145deg, #34564e, #1a3b3a 60%, #132527);
+}
+.cardImageContainer[data-art="1"]::before {
+    background:
+        repeating-linear-gradient(140deg, transparent 0 12%, #edffce40 12.5% 13%, transparent 14% 18%),
+        linear-gradient(100deg, #426e65, #a9d5b1 64%, #326f64);
+    clip-path: polygon(5% 76%, 19% 38%, 25% 47%, 32% 67%, 40% 48%, 51% 77%, 64% 22%, 71% 16%, 84% 69%, 92% 48%, 100% 76%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="1"]::after {
+    background: linear-gradient(170deg, #a1c9a4, #234949 58%, #142827);
+    clip-path: polygon(0 83%, 19% 76%, 33% 87%, 50% 79%, 63% 89%, 79% 74%, 100% 81%, 100% 100%, 0 100%);
+}
+
+/* Northern Signals */
+.cardImageContainer[data-art="2"] {
+    background:
+        radial-gradient(ellipse at 81% 22%, #d9e8ff 0 1%, transparent 1.5%),
+        radial-gradient(ellipse at 24% 31%, #54c9bd90, transparent 38%),
+        linear-gradient(178deg, #111634, #1e3658 73%, #52839d);
+}
+.cardImageContainer[data-art="2"]::before {
+    background: linear-gradient(153deg, transparent 28%, #60e9c8a0 48%, #a7ffe4 54%, #5be1b132 63%, transparent 68%);
+    clip-path: polygon(0 17%, 20% 39%, 40% 37%, 67% 10%, 100% 13%, 100% 21%, 68% 21%, 42% 57%, 19% 61%, 0 45%);
+}
+.cardImageContainer[data-art="2"]::after {
+    background: linear-gradient(155deg, #6d99be, #263b5a 53%, #10192f);
+    clip-path: polygon(0 77%, 19% 66%, 21% 62%, 34% 76%, 49% 66%, 62% 72%, 79% 50%, 92% 64%, 100% 67%, 100% 100%, 0 100%);
+}
+
+/* Paper Satellites */
+.cardImageContainer[data-art="3"] {
+    background:
+        radial-gradient(circle at 34% 35%, #fff1d1 0 9%, #d59aad 9.5% 13%, #a65f86 13.5% 14%, transparent 14.5%),
+        radial-gradient(circle at 76% 17%, #ffc8b3 0 2%, transparent 2.5%),
+        linear-gradient(135deg, #301c52, #71436e 63%, #d67d89);
+}
+.cardImageContainer[data-art="3"]::before {
+    background: linear-gradient(113deg, #784875 14%, #f6bbad 47%, #a36391 53%, #f7d59e);
+    clip-path: polygon(7% 69%, 48% 61%, 74% 29%, 65% 57%, 95% 63%, 49% 73%, 23% 87%, 33% 73%);
+}
+.cardImageContainer[data-art="3"]::after {
+    background: linear-gradient(105deg, #d68a99, #fff2d6 44%, #bd7599 46%, #a7648b);
+    clip-path: polygon(48% 61%, 74% 29%, 58% 63%, 95% 63%, 49% 73%);
+}
+
+/* Amber Coast */
+.cardImageContainer[data-art="4"] {
+    background:
+        radial-gradient(circle at 73% 38%, #fff2a9 0 12%, transparent 12.5%),
+        linear-gradient(178deg, #ad5855, #e38c62 49%, #ffd091 53%, #856b64 54%, #40383d);
+}
+.cardImageContainer[data-art="4"]::before {
+    background:
+        repeating-linear-gradient(177deg, transparent 0 10%, #f8bc8280 11% 12%, transparent 13% 15%),
+        linear-gradient(168deg, #ac7a69, #5b5261 63%, #242d40);
+    clip-path: polygon(0 61%, 30% 64%, 61% 57%, 100% 55%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="4"]::after {
+    background: linear-gradient(145deg, #634459, #251f37);
+    clip-path: polygon(0 56%, 13% 59%, 23% 66%, 37% 68%, 31% 74%, 50% 81%, 62% 83%, 71% 91%, 100% 100%, 0 100%);
+}
+
+/* Quiet Meridian */
+.cardImageContainer[data-art="5"] {
+    background:
+        radial-gradient(ellipse at 52% 62%, #a6bdd1 0%, #647b9b 21%, transparent 58%),
+        linear-gradient(145deg, #17263c, #384865 66%, #768ca9);
+}
+.cardImageContainer[data-art="5"]::before {
+    background: linear-gradient(158deg, #537890, #293d56);
+    clip-path: polygon(0 60%, 8% 60%, 8% 55%, 13% 55%, 13% 65%, 28% 65%, 28% 50%, 37% 50%, 37% 72%, 49% 72%, 49% 56%, 52% 56%, 52% 35%, 54% 35%, 54% 56%, 59% 56%, 59% 63%, 70% 63%, 70% 51%, 83% 51%, 83% 62%, 92% 62%, 92% 56%, 100% 56%, 100% 100%, 0 100%);
+}
+.cardImageContainer[data-art="5"]::after {
+    background: repeating-linear-gradient(90deg, #dfbc87 0 1%, transparent 1% 4%), #15243a;
+    clip-path: polygon(0 82%, 24% 82%, 24% 78%, 39% 78%, 39% 85%, 64% 85%, 64% 78%, 74% 78%, 74% 81%, 100% 81%, 100% 89%, 0 89%);
+}
+
+/* Silver Tides */
+.cardImageContainer[data-art="6"] {
+    background:
+        radial-gradient(circle at 29% 46%, #e5f2eb 0 14%, #d4efe93b 14.5% 19%, transparent 19.5%),
+        linear-gradient(159deg, #103449, #32677a 65%, #678a90);
+}
+.cardImageContainer[data-art="6"]::before,
+.cardImageContainer[data-art="6"]::after {
+    inset: 64% -18% -25%;
+    border-radius: 58% 48% 0 0;
+    transform: rotate(-12deg);
+    background: linear-gradient(165deg, #e4f5ec 3%, #76b5b8 15%, #235c73 46%, #152f48);
+}
+.cardImageContainer[data-art="6"]::after {
+    inset: 77% -10% -38%;
+    transform: rotate(9deg);
+    background: linear-gradient(170deg, #b6dfd8, #4e8c9c 14%, #173c54 45%);
+}
+
+/* Velvet Canyon */
+.cardImageContainer[data-art="7"] {
+    background: radial-gradient(ellipse at 48% 14%, #fcecba, #f69875 28%, #b75365 53%, #66334f 70%);
+}
+.cardImageContainer[data-art="7"]::before,
+.cardImageContainer[data-art="7"]::after {
+    background: repeating-linear-gradient(154deg, #28142742 0 6%, transparent 7% 10%), linear-gradient(110deg, #421d40, #b45c63);
+    clip-path: polygon(0 0, 31% 0, 44% 15%, 36% 33%, 47% 53%, 40% 65%, 59% 92%, 56% 100%, 0 100%);
+}
+.cardImageContainer[data-art="7"]::after {
+    background: repeating-linear-gradient(24deg, #29172460 0 7%, transparent 8% 13%), linear-gradient(119deg, #d17a67, #7e3d58 60%, #38203e);
+    clip-path: polygon(72% 0, 100% 0, 100% 100%, 35% 100%, 55% 83%, 57% 68%, 65% 56%, 60% 40%, 71% 24%);
+}
