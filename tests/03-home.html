@@ -6,7 +6,7 @@
 <title>Jellyfin Home preview</title>
 <style>
 * { box-sizing: border-box; }
-body { margin: 0; background: #101114; color: #f4f4f5; font: 16px/1.45 system-ui, sans-serif; }
+body { margin: 0; background: #090b10; color: #f4f4f5; font: 16px/1.45 system-ui, sans-serif; }
 button, select { font: inherit; color: inherit; }
 .hide, [hidden] { display: none !important; }
 
@@ -48,7 +48,7 @@ body.fixture-shell { background: #25272b; color: #f4f4f5; color-scheme: dark; }
 }
 
 /* Base layout approximates the stock Home surface inside the iframe. */
-.skinHeader { position: sticky; inset-block-start: 0; z-index: 999; background: #18191c; }
+.skinHeader { position: fixed; inset-inline: 0; inset-block-start: 0; z-index: 999; background: #18191c; }
 .headerTop, .headerLeft, .headerRight { display: flex; align-items: center; }
 .headerTop { justify-content: space-between; min-height: 3.5rem; padding-inline: clamp(.5rem, 2vw, 1.5rem); }
 .headerLeft { gap: .5rem; }
@@ -61,7 +61,7 @@ body.fixture-shell { background: #25272b; color: #f4f4f5; color-scheme: dark; }
 .headerSearchButton .headerIcon { width: .875rem; height: .875rem; border: 2px solid currentColor; border-radius: 50%; transform: translate(-1px, -1px); }
 .headerSearchButton .headerIcon::after { content: ""; position: absolute; top: .5625rem; left: .5625rem; width: .4375rem; height: .125rem; background: currentColor; transform: rotate(45deg); transform-origin: left center; }
 
-.page { --stock-home-gutter: clamp(1rem, 2.4vw, 2rem); padding-block: 1.125rem; }
+.page { --stock-home-gutter: clamp(1rem, 2.4vw, 2rem); padding-block: 4.625rem 1.125rem; }
 .homeSectionsContainer > p { margin-inline: var(--stock-home-gutter); color: #c2c3c7; }
 .verticalSection { margin-block-end: 1.75rem; }
 .padded-left, [is="emby-scroller"] { padding-inline: var(--stock-home-gutter); }
@@ -83,12 +83,22 @@ body.fixture-shell { background: #25272b; color: #f4f4f5; color-scheme: dark; }
 .cardFooter { padding-block-start: .375rem; }
 .cardText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
 .cardText-secondary { color: #bfc0c3; font-size: .8125rem; }
-/* Optional test-only image block, with the same content gutter as the shelves. */
-#sampleBanner { position: relative; isolation: isolate; display: grid; align-items: end; min-height: min(31rem, 48vh, max(8rem, 100vh - 23rem)); margin-block: -1.125rem 1.25rem; }
-#sampleBanner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 15%, #1011145c 60%, #101114); pointer-events: none; }
-.sampleCopy { margin-inline: var(--jfgl-home-gutter, var(--stock-home-gutter)); color: #fff; position: relative; z-index: 1; margin-block: 1.7rem; text-shadow: 0 .15em .5em #090b10; }
-.sampleCopy h1 { font-size: clamp(1.9rem, 4vw, 3.25rem); line-height: 1.05; margin: .4rem 0 0; letter-spacing: -.025em; }
-.sampleCopy small { text-transform: uppercase; font-weight: 650; letter-spacing: .12em; font-size: .75rem; }
+/* The standalone sample uses the same structural classes as enhanced Home. */
+.page:has(jfgl-feature) { padding-block-start: 3.5rem; }
+#sampleBanner .cardImageContainer { position: absolute; inset: 0; }
+#homeTab { --jfgl-wash: rgba(72, 158, 163, .09); }
+#homeTab .itemProgressBar { height: 5px; }
+.fixture-tools { justify-content: center; }
+.fixture-results { text-align: center; }
+.fixture-results summary { margin-inline: auto; }
+.fixture-results output { max-inline-size: 75ch; margin-inline: auto; }
+@media (max-width: 48em) {
+    .fixture-panel { padding-inline: .75rem; }
+    .fixture-tools { gap: .5rem .75rem; padding-block: .625rem; }
+    .fixture-tools h1 { width: 100%; text-align: center; }
+    .fixture-tools label, .fixture-tools button { font-size: .8rem; }
+    .fixture-tools select { max-width: 10rem; }
+}
 dialog { color-scheme: dark; background: #161b23; color: #f6f8fc; border: 1px solid #ffffff2e; border-radius: 1.25rem; width: min(24rem, 90%); padding: 1.5rem; }
 dialog::backdrop { background: #04060bbe; }
 dialog h2 { margin: 0; line-height: 1.15; }
@@ -113,6 +123,8 @@ dialog button { min-height: 2.75rem; }
                 <option value="1366x768">Desktop · 1366 × 768</option>
                 <option value="1440x900">Large desktop · 1440 × 900</option>
                 <option value="1024x500">Short desktop · 1024 × 500</option>
+                <option value="844x390">Landscape · 844 × 390</option>
+                <option value="320x640">Small phone · 320 × 640</option>
                 <option value="390x844">Phone · 390 × 844</option>
             </select>
         </label>
@@ -133,12 +145,12 @@ dialog button { min-height: 2.75rem; }
         </label>
         <label class="fixture-switch"><input id="styled" type="checkbox" checked> Theme</label>
         <label class="fixture-switch"><input id="rtl" type="checkbox"> RTL</label>
-        <label class="fixture-switch"><input id="banner" type="checkbox"> Test banner</label>
+        <label class="fixture-switch"><input id="banner" type="checkbox" checked> Featured title</label>
         <button id="check" type="button">Check layout</button>
     </div>
     <details class="fixture-results">
         <summary>Layout checks · Synthetic titles and artwork</summary>
-        <small>This demo uses simplified Jellyfin markup. The optional banner tests spacing only.</small>
+        <small>This demo uses simplified Jellyfin markup. Featured artwork, profile and playback actions are simulated.</small>
         <output id="results" aria-live="polite">Run a layout check to see the results.</output>
     </details>
 </section>

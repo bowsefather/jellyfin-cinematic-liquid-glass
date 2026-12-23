@@ -1,28 +1,28 @@
 /* Jellyfin Web classic Dark. Shared values for the foundation and later modules. */
 :root {
-    --jfgl-bg: #090b10;
-    --jfgl-surface: #161b23;
-    --jfgl-text: #f6f8fc;
-    --jfgl-muted: #bec7d4;
-    --jfgl-accent: #b9d6ff;
+    --jfgl-bg: #0b0b0c;
+    --jfgl-surface: #19191b;
+    --jfgl-text: #faf9f6;
+    --jfgl-muted: #bcbcbf;
+    --jfgl-accent: #c9e8fa;
 
-    --jfgl-glass-art-fill: rgba(9, 11, 16, 0.74);
+    --jfgl-glass-art-fill: rgba(12, 12, 14, 0.77);
     --jfgl-glass-art-rim: rgba(255, 255, 255, 0.18);
     --jfgl-glass-art-top: rgba(255, 255, 255, 0.24);
     --jfgl-glass-art-filter: blur(20px) saturate(125%);
-    --jfgl-glass-quiet-fill: rgba(22, 27, 35, 0.82);
+    --jfgl-glass-quiet-fill: rgba(24, 24, 25, 0.82);
     --jfgl-glass-quiet-rim: rgba(255, 255, 255, 0.09);
     --jfgl-glass-quiet-top: rgba(255, 255, 255, 0.13);
     --jfgl-glass-quiet-filter: blur(8px);
     --jfgl-glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
-    --jfgl-control-edge: #a9b6c9;
+    --jfgl-control-edge: #aaaab0;
 
-    --jfgl-font: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+    --jfgl-font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Noto Sans", sans-serif;
     --jfgl-type-body: 1rem;
     --jfgl-type-meta: 0.875rem;
     --jfgl-type-heading: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
-    --jfgl-radius-card: 0.75rem;
-    --jfgl-radius-panel: 1.25rem;
+    --jfgl-radius-card: 0.375rem;
+    --jfgl-radius-panel: 1rem;
     --jfgl-radius-pill: 999px;
     --jfgl-space-unit: 0.25rem;
     --jfgl-space-shelf: clamp(2rem, 1.6rem + 0.8vw, 2.75rem);

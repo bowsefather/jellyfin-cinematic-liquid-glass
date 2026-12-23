@@ -1,8 +1,12 @@
+> For the 20 December 2026 build see [current setup](../README.md) and [revision checks](../REVISION.md). The records below describe earlier iterations.
+
 # Verification results — Web v12.4 development preview
 
 Target commit `0a580ce8df89282dfd120b6d5efb8e106da23bd5`. All tests here are on synthetic fixtures or local project source, not a running Jellyfin server. See QA.csv for every acceptance row.
 
-## Executed
+## Earlier checks
+
+See [the visual repair notes](../VISUAL-FIX.md) for the current test status. These earlier browser results predate the visual repair.
 
 - Node 22.16.0, npm 10.9.2: 34 Node tests passed at task 13. Includes individual feature switches, low-effects restoration, repeated lifecycle calls, mocked permissions/account change, palette cancellation, card identity and structural CSS validation. This is not upstream lint or webpack.
 - Chromium 144.0.7559.96 via Playwright: `python tests/browser-feature.py` exercises generated WebM playback (muted, pause and fallback, cleanup, reduced motion, competing playback) and mocked native actions; `python tests/browser-cards.py` exercises desktop hover, keyboard, Back and emulated touch. No real Jellyfin stream.

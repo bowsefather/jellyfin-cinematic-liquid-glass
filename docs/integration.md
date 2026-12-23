@@ -1,6 +1,6 @@
 # Classic Web integration • task 14 development preview
 
-**Provisional for [Jellyfin Web v12.4](https://github.com/jellyfin/jellyfin-web/tree/0a580ce8df89282dfd120b6d5efb8e106da23bd5).** The patch targets commit `0a580ce8df89282dfd120b6d5efb8e106da23bd5`. It has passed source-level simulations. A full webpack build and a signed-in trial on an isolated server are outstanding. The installed Web version needs separate confirmation.
+**Provisional for [Jellyfin Web v12.4](https://github.com/jellyfin/jellyfin-web/tree/0a580ce8df89282dfd120b6d5efb8e106da23bd5).** The patch targets commit `0a580ce8df89282dfd120b6d5efb8e106da23bd5`. For the current build and offline browser checks see [the revision guide](../REVISION.md). A signed-in trial on a real isolated server remains outstanding. The installed Web version needs separate confirmation.
 
 ## Load path
 
@@ -18,8 +18,9 @@ Use Git, Node.js 24 and npm 11. Upstream specifies Node ≥24.0.0 and npm ≥11.
 ```powershell
 $project = (Get-Location).Path
 node build.mjs
-node --test
 node integration/make-patch.mjs
+node tests/build-preview.mjs
+node --test
 $patch = (Resolve-Path integration/patches/jfgl-v12.4.patch).Path
 git clone --depth 1 --branch v12.4 https://github.com/jellyfin/jellyfin-web.git ../web-12.4-dev
 Set-Location ../web-12.4-dev
@@ -42,7 +43,7 @@ The first production build establishes the stock baseline. The second produces p
 
 ## Controls and rollback
 
-`enhancements/config.mjs` sets the master `enabled` switch (true by default). Setting it false disables optional module activation and lifecycle subscriptions. Static shelf tags and search UI edits remain; restoring stock assets removes all source changes. The independent flags `feature`, `trailer`, `palette` and `cardExpansion` default on; `lowEffects` defaults off. Low effects temporarily sets `data-jfgl-effects="low"` while the controller is active. Use the CSS-only override in INSTALL.md for global low effects. Disabling feature also removes its dependent trailer and Home palette surfaces.
+`enhancements/config.mjs` sets the master `enabled` switch (true by default). Setting it false disables optional module activation and lifecycle subscriptions. Static shelf tags and search UI edits remain; restoring stock assets removes all source changes. The independent flags `navigation`, `feature`, `trailer`, `palette` and `cardExpansion` default on; `lowEffects` defaults off. Low effects temporarily sets `data-jfgl-effects="low"` while the controller is active. Use the CSS-only override in INSTALL.md for global low effects. Disabling feature also removes its dependent trailer and Home palette surfaces.
 
 To undo the Web changes, keep the exact applied patch and run these commands from the test checkout before regenerating the patch or editing patched files.
 
@@ -59,4 +60,4 @@ Serve the restored stock assets on the test instance and restore its previous CS
 - **Q06** Confirm the served build, Classic layout and Dark theme. Count the single feature host and inspect the shelf tags on ten Home visits. Open a film, play, navigate back and switch accounts during loading. Check sign-out, missing chunk and disabled mode. Check actual artwork once a renderer exists.
 - **Q07** Use a restricted profile with deliberately hidden titles. Verify the title list and inspect requests, actions and playback permissions without saving credentials. Synthetic tests cannot verify real permission enforcement or media handling. Repeat client checks separately on desktop and Android phone.
 
-See [results](results.md) and [task 14 evidence](../evidence/14/) for current checks. The exact upstream build remains blocked; the harness is not executed against upstream.
+See [the latest verification record](../REVISION.md).

@@ -17,7 +17,8 @@ html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .vertic
     inline-size: calc((100vw - var(--jfgl-home-gutter) - var(--jfgl-home-gutter)) / var(--jfgl-home-video-span, 4.25));
 }
 
-#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card :is(.cardText, .cardText > .textActionButton) {
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText,
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .itemsContainer[data-monitor="videoplayback,markplayed"] > .card .cardText > .textActionButton {
     /* Stock centered card labels use !important, including the title action. */
     text-align: start !important;
 }
@@ -40,7 +41,8 @@ html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .vertic
 }
 
 /* Keep focus visible inside painted card bounds and the native scroll frame. */
-#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection :is(.card:focus-visible .cardContent, .cardContent:focus-visible) {
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .card:focus-visible .cardContent,
+#indexPage.homePage #homeTab .homeSectionsContainer .verticalSection .cardContent:focus-visible {
     /* The stock card content explicitly clears its outline with !important. */
     outline: var(--jfgl-focus-width) solid var(--jfgl-focus) !important;
     outline-offset: calc(-1 * var(--jfgl-focus-width) - 2px);
@@ -63,4 +65,21 @@ html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .vertic
     #indexPage.homePage #homeTab {
         --jfgl-home-video-span: 1.24;
     }
+}
+
+/* Match the wide row inset and leave part of the next portrait visible. */
+html:not(.layout-tv) #indexPage.homePage #homeTab .homeSectionsContainer .verticalSection [is="emby-scroller"] > .itemsContainer.scrollSlider > .overflowPortraitCard {
+    inline-size: calc((100vw - 2 * var(--jfgl-home-gutter)) / var(--jfgl-portrait-span, 6.35));
+}
+@media (max-width: 68em) {
+    #indexPage.homePage #homeTab { --jfgl-portrait-span: 5.25; }
+}
+@media (max-width: 50em) {
+    #indexPage.homePage #homeTab { --jfgl-portrait-span: 4.25; }
+}
+@media (max-width: 42em) {
+    #indexPage.homePage #homeTab { --jfgl-portrait-span: 3.2; }
+}
+@media (max-width: 32em) {
+    #indexPage.homePage #homeTab { --jfgl-portrait-span: 2.2; }
 }

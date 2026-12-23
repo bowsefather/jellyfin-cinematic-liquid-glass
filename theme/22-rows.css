@@ -1,0 +1,3 @@
+/* Recommendation and Coming soon shelves use native cards; keep their titles in step with stock shelves. */
+.jfgl-row .sectionTitle:empty { display: none; }
+.jfgl-row-coming .cardText-secondary { color: #ffd479; font-weight: 600; }

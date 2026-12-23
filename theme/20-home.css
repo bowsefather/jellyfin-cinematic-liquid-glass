@@ -6,6 +6,8 @@
         env(safe-area-inset-right, 0px)
     );
     --jfgl-home-card-gap: 1rem;
+    font-family: var(--jfgl-font);
+    color: var(--jfgl-text);
 }
 
 #indexPage.homePage #homeTab .homeSectionsContainer .verticalSection:has(> :is(.sectionTitle-cards, .sectionTitleContainer-cards)) {
@@ -33,4 +35,16 @@
     #indexPage.homePage #homeTab {
         --jfgl-home-card-gap: 0.75rem;
     }
+}
+
+#indexPage.homePage #homeTab .homeSectionsContainer .sectionTitle {
+    font-weight: 620;
+    letter-spacing: -.035em;
+}
+#indexPage.homePage #homeTab .homeSectionsContainer .sectionTitleContainer-cards {
+    align-items: baseline;
+}
+#indexPage.homePage #homeTab > jfgl-feature:not([hidden]) + .sections {
+    padding-top: .65rem;
+    background: var(--jfgl-bg);
 }

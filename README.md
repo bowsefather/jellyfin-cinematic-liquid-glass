@@ -1,41 +1,36 @@
-# Jellyfin Cinematic Liquid Glass — Web 12.4 development preview
+# Jellyfin Glass for Web 12.4
 
-Cumulative tasks 00–14. Reference: [Jellyfin Web v12.4](https://github.com/jellyfin/jellyfin-web/tree/0a580ce8df89282dfd120b6d5efb8e106da23bd5), commit `0a580ce8df89282dfd120b6d5efb8e106da23bd5`, Classic layout, Dark theme. No server or plugin modifications were made during this implementation. This is **not a production-certified Web distribution**.
+This custom client targets the Classic desktop and mobile layouts with the Dark theme. It uses your server's artwork, title logos, saved shelf order and local trailers. It does not change the server, plugins, catalog, watch history or account preferences during installation.
 
-## Quick start
+## Try the full version
 
-**CSS-only:** Download [`dist/theme.css`](dist/theme.css), open a disposable Jellyfin 12.4 Classic/Dark profile, and paste the CSS into Settings → Display → Custom CSS. See [installation](INSTALL.md) and [rollback](ROLLBACK.md).
+1. Build it: this repository holds source only, not a compiled client. Apply `integration/patches/jfgl-v12.4.patch` to Jellyfin Web 12.4 as described in [rebuilding](REVISION.md). The result is the `dist` folder containing `index.html`. Keep the original Web directory for rollback.
+2. Use that folder as the Web directory of a separate 12.4 test instance. Check local `config.json` customizations before switching directories. See [installation](INSTALL.md) for Windows and [rollback](ROLLBACK.md) for recovery. Opening the HTML file directly cannot provide a Jellyfin session.
+3. Sign in. On a fresh browser, the custom build starts in Classic without writing a preference. Existing layout choices take precedence. If you see the Modern toolbar, choose **Settings → Display → Display mode → Desktop** or **Mobile**, then reload. Use **Dark**. TV keeps its native controls.
+4. Drag the selected tab toward another visible tab and release. Tap, click and keyboard activation still work. On phones a floating tab bar holds Home, up to three libraries, More and Search. The highlight uses a browser SVG displacement filter. Clients without suitable filter support use a translucent highlight. This is a web approximation of liquid glass.
 
-**Full enhancements:** Require a patched Jellyfin Web build. The revised patch includes the global theme stylesheet, including login. Do not install a duplicate CSS bundle when using the enhanced build. The CSS file alone does not enable trailers, adaptive accents or interactive media previews. Follow [integration instructions](docs/integration.md).
+The full build already includes the stylesheet. Remove older copies of the theme from user and Branding CSS to avoid conflicts.
 
-This is an unofficial community theme, not affiliated with the Jellyfin project. No native Android TV support.
+## Moving previews
 
-![Synthetic desktop details fixture](evidence/13/synthetic-detail.png)
+The Home banner rotates through the newest titles from the libraries you choose in **Settings > Home**. Each slide plays a muted preview from about 15% into the film, or from a series' newest episode. The browser plays the file itself when it can. Otherwise the server makes a short, low-bitrate stream, so previews can use the server's encoder. Hovering a poster shows its trickplay frames, or a preview when it has none. On phones the poster that settles on screen plays instead.
 
-*Illustrative synthetic test fixture, not a screenshot of a live Jellyfin instance.*
+Previews respect playback permission, reduced motion, data saving, slow connections and background tabs. The added controls use English labels.
 
-## GitHub Actions
+## Hiding libraries
 
-Push this repository to GitHub to run **Theme checks** (Node 24 source tests and deterministic CSS/patch generation). To attempt the previously blocked upstream build, choose **Actions → Jellyfin Web 12.4 build (experimental) → Run workflow**. This checks the pinned commit, builds stock and patched Web, runs the integration harness and lint. If all steps pass, a private repository receives test-only stock and enhanced Web artifacts. A successful build does not establish live-server compatibility. Do not install them until isolated-instance QA is complete. No workflow connects to your server or deploys anything.
+**Settings > Home > Private libraries** removes chosen libraries from the banner, ribbon, Home, Collections and search in that browser. It is a display setting, not access control: anyone can switch it off. Use Jellyfin's own user permissions to restrict an account.
 
-## Contents
+## Glass
 
-- `dist/theme.css`: standalone, dependency-free CSS bundle. This is the only built distribution artifact; no webpack Web distribution is included.
-- `theme/`: numbered source modules. Design tokens are in `theme/00-tokens.css`; edit and rebuild with `node build.mjs`.
-- `integration/patches/jfgl-v12.4.patch`: cumulative reproducible source patch. `integration/make-patch.mjs` assembles it from the tracked hunks and modules in `integration/` and `enhancements/`.
-- `INSTALL.md`, `ROLLBACK.md`, `docs/integration.md`: two installation paths, build, flags, recovery.
-- `tests/`, `QA.csv`, `PROGRESS.md`, `docs/results.md`, `evidence/`: actual tests, remaining acceptance checks and synthetic screenshots.
+**Settings > Display > Glass** has one slider each for the player, the top and phone bars, and the banner controls. Each runs from clear, where the glass only bends what is behind it, to the original frost. The choice stays in that browser. Reduced transparency in the operating system overrides it.
 
-## Features and boundaries
+## CSS only
 
-CSS-only supplies shell, native shelves, browsing, detail, music, guide, player and settings styling. The source patch adds Home featured art, local trailers, artwork accents, card expansion, section identity and small search UI changes. Native navigation and playback remain Jellyfin's responsibility. The theme does not add a media provider, account, plugin or server API. Local trailers are eligible direct-play MP4/WebM only; no remote trailer provider is enabled or implemented. Enhancement labels are currently English.
+Paste the contents of `dist/theme.css` once into **Settings → Display → Custom CSS** on an unmodified Classic client. Keep a copy of your previous CSS. This supplies the visual styling and mobile positioning. Use the full build for the featured banner, previews, draggable refraction, phone tab bar and expanded cards. Pre-login styling requires globally delivered CSS.
 
-The master switch is `enhancements/config.mjs`; independent switches are `feature`, `trailer`, `palette`, `cardExpansion`, `lowEffects`. Rebuild after changes. For CSS-only mode use the stock Web assets and the CSS once. For shelf order, use user Settings → Home; see `docs/home.md`. Native Android TV is unaffected.
+## Source and verification
 
-## Checks and licence
+The cumulative patch applies to Jellyfin Web commit `0a580ce8df89282dfd120b6d5efb8e106da23bd5`. See [rebuilding and verification](REVISION.md) for the build commands, checks and limits. See [integration](docs/integration.md) for the lifecycle hooks. Original task notes and previous screenshots are historical.
 
-Run `node build.mjs`, `node --test`, and `node integration/make-patch.mjs` from the project. For browser checks, see `docs/results.md`. Upstream requires Node 24 and npm 11. This environment has Node 22.16.0 and npm 10.9.2 and cannot resolve GitHub; exact patch application, upstream lint/build and real server checks are not verified. See `QA.csv` before deployment.
-
-No third-party images or extra runtime packages are supplied. The patch modifies Jellyfin Web source: retain upstream copyright/licence notices and comply with its GPL-2.0-or-later licence when distributing modified Web assets (as declared in the pinned upstream package.json). This package does not assign a new licence to the owner's original project. Synthetic fixture media is generated locally.
-
-Before making this repository public, review the licence for the original theme code and obligations for modified upstream source and binaries. No new licence is assigned by this packaging step. Keep the original private checkpoint separately. The GitHub workflows have been authored but not executed on GitHub yet.
+This is an unofficial client. Retain the upstream licence and notices with any copies. See the upstream source and LICENSE for Jellyfin Web terms. No new licence is assigned to the original project by this packaging step.

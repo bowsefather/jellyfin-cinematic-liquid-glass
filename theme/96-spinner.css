@@ -1,0 +1,29 @@
+/* Loading: one thin ring. It waits a moment, so quick pages never flash it. */
+.docspinner.mdl-spinner {
+    position: fixed;
+    width: 2rem;
+    height: 2rem;
+    margin: -1rem 0 0 -1rem;
+    padding: 0;
+    border-radius: 50%;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    pointer-events: none;
+}
+.docspinner.mdl-spinner .mdl-spinner__layer { display: none; }
+.docspinner.mdlSpinnerActive { animation: jfgl-spin-in .25s .3s ease-out both; }
+.docspinner.mdlSpinnerActive::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2.5px solid #ffffff2e;
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: jfgl-spin .8s linear infinite;
+}
+@keyframes jfgl-spin { to { transform: rotate(1turn); } }
+@keyframes jfgl-spin-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .docspinner.mdlSpinnerActive::before { animation-duration: 2.4s; } }
+@media (forced-colors: active) { .docspinner.mdlSpinnerActive::before { border-color: GrayText; border-top-color: CanvasText; } }

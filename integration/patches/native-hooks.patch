@@ -1,0 +1,867 @@
+diff --git a/src/apps/legacy/controllers/hometab.js b/src/apps/legacy/controllers/hometab.js
+index 4f73a82..0e8874d 100644
+--- a/src/apps/legacy/controllers/hometab.js
++++ b/src/apps/legacy/controllers/hometab.js
+@@ -1,5 +1,6 @@
+ import * as userSettings from 'scripts/settings/userSettings';
+ import focusManager from 'components/focusManager';
++import { createHome } from '../../../jfgl/home';
+ import homeSections from 'components/homesections/homesections';
+ import { ServerConnections } from 'lib/jellyfin-apiclient';
+ 
+@@ -10,10 +11,12 @@ class HomeTab {
+         this.view = view;
+         this.params = params;
+         this.apiClient = ServerConnections.currentApiClient();
++        this.jfgl = createHome(view, this.apiClient, ServerConnections);
+         this.sectionsContainer = view.querySelector('.sections');
+         view.querySelector('.sections').addEventListener('settingschange', onHomeScreenSettingsChanged.bind(this));
+     }
+     onResume(options) {
++        void this.jfgl.start();
+         if (this.sectionsRendered) {
+             const sectionsContainer = this.sectionsContainer;
+ 
+@@ -39,6 +42,7 @@ class HomeTab {
+             });
+     }
+     onPause() {
++        this.jfgl.clear();
+         const sectionsContainer = this.sectionsContainer;
+ 
+         if (sectionsContainer) {
+@@ -46,6 +50,7 @@ class HomeTab {
+         }
+     }
+     destroy() {
++        this.jfgl.clear();
+         this.view = null;
+         this.params = null;
+         this.apiClient = null;
+diff --git a/src/apps/legacy/controllers/itemDetails/index.js b/src/apps/legacy/controllers/itemDetails/index.js
+index 89ca5d7..06a4d41 100755
+--- a/src/apps/legacy/controllers/itemDetails/index.js
++++ b/src/apps/legacy/controllers/itemDetails/index.js
+@@ -39,6 +39,7 @@ import libraryMenu from 'scripts/libraryMenu';
+ import * as userSettings from 'scripts/settings/userSettings';
+ import Dashboard from 'utils/dashboard';
+ import Events from 'utils/events';
++import { detailPalette, restoreDetailPalette, clearDetailPalette } from '../../../../jfgl/detail-palette';
+ import { getItemBackdropImageUrl } from 'utils/jellyfin-apiclient/backdropImage';
+ import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
+ 
+@@ -568,6 +569,7 @@ function reloadFromItem(instance, page, params, item, user) {
+     }
+ 
+     renderBackdrop(page, item);
++    detailPalette(page, item, apiClient, user.Id);
+ 
+     // Render the main information for the item
+     renderName(item, page.querySelector('.nameContainer'), params.context);
+@@ -2141,6 +2143,7 @@ export default function (view, params) {
+                     libraryMenu.setTitle('');
+                     renderTrackSelections(page, self, currentItem, true);
+                     renderBackdrop(page, currentItem);
++                    restoreDetailPalette(page, currentItem, getApiClient());
+                     refreshSelectedVersion();
+                 }
+             } else {
+@@ -2157,6 +2160,7 @@ export default function (view, params) {
+         });
+         view.addEventListener('viewbeforehide', function () {
+             itemShortcuts.off(view.querySelector('.nameContainer'));
++            clearDetailPalette(view);
+             self._unsubscribeUserData?.();
+             self._unsubscribeUserData = null;
+             Events.off(playbackManager, 'playerchange', onPlayerChange);
+@@ -2164,6 +2168,7 @@ export default function (view, params) {
+         });
+         view.addEventListener('viewdestroy', function () {
+             unmount(self);
++            clearDetailPalette(view);
+ 
+             currentItem = null;
+             self._currentPlaybackMediaSources = null;
+diff --git a/src/apps/legacy/controllers/list.js b/src/apps/legacy/controllers/list.js
+index a0c992b..8cb29de 100644
+--- a/src/apps/legacy/controllers/list.js
++++ b/src/apps/legacy/controllers/list.js
+@@ -15,6 +15,8 @@ import LibraryMenu from 'scripts/libraryMenu';
+ import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
+ import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
+ import { stopMultiSelect } from 'components/multiSelect/multiSelect';
++import { renderCollections } from '../../../jfgl/collections.js';
++import layoutManager from 'components/layoutManager';
+ 
+ function getInitialLiveTvQuery(instance, params, startIndex = 0, limit = 300) {
+     const query = {
+@@ -502,10 +504,15 @@ class ItemsView {
+             }
+         }
+ 
++        // jfgl: the Collections library uses the same tiles as Movies > Collections.
++        function hasCollectionTiles() {
++            return !layoutManager.tv && self.currentItem?.CollectionType === CollectionType.Boxsets;
++        }
++
+         function fetchData() {
+             isLoading = true;
+ 
+-            return getItems(self, params, self.currentItem, null, query.StartIndex, query.Limit).then(function (result) {
++            return getItems(self, params, self.currentItem, null, query.StartIndex, hasCollectionTiles() ? undefined : query.Limit).then(function (result) {
+                 if (self.totalItemCount == null) {
+                     self.totalItemCount = result.Items ? result.Items.length : result.length;
+                 }
+@@ -856,6 +863,12 @@ class ItemsView {
+         this.alphaPickerElement = view.querySelector('.alphaPicker');
+         self.itemsContainer.fetchData = fetchData;
+         self.itemsContainer.getItemsHtml = getItemsHtml;
++        self.itemsContainer.afterRefresh = result => {
++            const tiles = hasCollectionTiles() && result.Items?.length > 0
++                && renderCollections(self.itemsContainer, result.Items.slice().sort((a, b) => a.Name.localeCompare(b.Name)), ServerConnections.getApiClient(params.serverId));
++            self.itemsContainer.classList.toggle('jfgl-collection-grid', tiles);
++            view.classList.toggle('jfgl-collections-page', tiles);
++        };
+         view.addEventListener('viewshow', function (e) {
+             const isRestored = e.detail.isRestored;
+ 
+diff --git a/src/apps/legacy/controllers/movies/moviecollections.js b/src/apps/legacy/controllers/movies/moviecollections.js
+index b5fcdce..0d08917 100644
+--- a/src/apps/legacy/controllers/movies/moviecollections.js
++++ b/src/apps/legacy/controllers/movies/moviecollections.js
+@@ -6,6 +6,7 @@ import listView from 'components/listview/listview';
+ import cardBuilder from 'components/cardbuilder/cardBuilder';
+ import * as userSettings from 'scripts/settings/userSettings';
+ import globalize from 'lib/globalize';
++import { renderCollections } from '../../../../jfgl/collections.js';
+ import 'elements/emby-itemscontainer/emby-itemscontainer';
+ 
+ export default function (view, params, tabContent) {
+@@ -183,7 +184,10 @@ export default function (view, params, tabContent) {
+             }
+ 
+             const itemsContainer = tabContent.querySelector('.itemsContainer');
+-            itemsContainer.innerHTML = html;
++            const artful = viewStyle === 'Poster' && result.Items.length > 0 && renderCollections(itemsContainer, result.Items, ApiClient);
++            itemsContainer.classList.toggle('jfgl-collection-grid', artful);
++            tabContent.classList.toggle('jfgl-collections-short', artful && result.TotalRecordCount === result.Items.length);
++            if (!artful) itemsContainer.innerHTML = html;
+             imageLoader.lazyChildren(itemsContainer);
+             userSettings.saveQuerySettings(getSavedQueryKey(), query);
+             loading.hide();
+diff --git a/src/apps/legacy/controllers/movies/movies.js b/src/apps/legacy/controllers/movies/movies.js
+index 6ab2bb3..d8c1c9b 100644
+--- a/src/apps/legacy/controllers/movies/movies.js
++++ b/src/apps/legacy/controllers/movies/movies.js
+@@ -8,6 +8,7 @@ import globalize from 'lib/globalize';
+ import Events from 'utils/events';
+ import { playbackManager } from 'components/playback/playbackmanager';
+ import { getFilterStatus, setFilterStatus } from 'components/filterdialog/filterIndicator';
++import { getQualityItems, labelQuality, preferBestFirst, qualitySorts, watchSort } from '../../../../jfgl/quality.mjs';
+ 
+ import 'elements/emby-itemscontainer/emby-itemscontainer';
+ 
+@@ -27,7 +28,7 @@ export default function (view, params, tabContent, options) {
+     function fetchData() {
+         isLoading = true;
+         loading.show();
+-        return ApiClient.getItems(ApiClient.getCurrentUserId(), query);
++        return getQualityItems(ApiClient, ApiClient.getCurrentUserId(), query);
+     }
+ 
+     function playAll() {
+@@ -42,7 +43,7 @@ export default function (view, params, tabContent, options) {
+         isLoading = true;
+         loading.show();
+         const newQuery = { ...query, SortBy: 'Random', StartIndex: 0, Limit: 300, Fields: 'PrimaryImageAspectRatio,MediaSourceCount,Chapters,Trickplay' };
+-        return ApiClient.getItems(ApiClient.getCurrentUserId(), newQuery).then(({ Items }) => {
++        return getQualityItems(ApiClient, ApiClient.getCurrentUserId(), newQuery).then(({ Items }) => {
+             playbackManager.play({
+                 items: Items,
+                 autoplay: true
+@@ -54,6 +55,7 @@ export default function (view, params, tabContent, options) {
+ 
+     const afterRefresh = (result) => {
+         setFilterStatus(tabContent, query);
++        labelQuality(itemsContainer, result.Items);
+ 
+         function onNextPageClick() {
+             if (isLoading) {
+@@ -221,6 +223,7 @@ export default function (view, params, tabContent, options) {
+ 
+         if (btnSort) {
+             btnSort.addEventListener('click', function (e) {
++                watchSort(query);
+                 libraryBrowser.showSortMenu({
+                     items: [{
+                         name: globalize.translate('Name'),
+@@ -252,8 +255,9 @@ export default function (view, params, tabContent, options) {
+                     }, {
+                         name: globalize.translate('Runtime'),
+                         id: 'Runtime,SortName,ProductionYear'
+-                    }],
++                    }, ...qualitySorts],
+                     callback: function () {
++                        preferBestFirst(query);
+                         query.StartIndex = 0;
+                         userSettings.saveQuerySettings(savedQueryKey, query);
+                         itemsContainer.refreshItems();
+diff --git a/src/apps/legacy/controllers/playback/video/index.html b/src/apps/legacy/controllers/playback/video/index.html
+index 57b1109..b6ac9c9 100644
+--- a/src/apps/legacy/controllers/playback/video/index.html
++++ b/src/apps/legacy/controllers/playback/video/index.html
+@@ -18,7 +18,8 @@
+ 
+             <div class="osdTextContainer osdSecondaryMediaInfo"></div>
+ 
+-            <div class="flex flex-direction-row align-items-center" dir="ltr">
++            <div class="jfgl-osd-bar">
++            <div class="jfgl-osd-scrub flex flex-direction-row align-items-center" dir="ltr">
+                 <div class="osdTextContainer startTimeText osdPositionText" style="margin: 0 .25em 0 0;"></div>
+                 <div class="sliderContainer flex-grow" style="margin: .5em 0 .25em;">
+                     <div class="sliderMarkerContainer"></div>
+@@ -28,7 +29,20 @@
+             </div>
+ 
+             <div class="buttons focuscontainer-x">
+-                <div dir="ltr">
++                <div class="jfgl-osd-side jfgl-osd-start">
++                <div class="volumeButtons hide-mouse-idle-tv">
++                    <button is="paper-icon-button-light" class="buttonMute autoSize" title="${Mute} (M)" aria-label="${Mute}">
++                        <span class="xlargePaperIconButton material-icons volume_up" aria-hidden="true"></span>
++                    </button>
++                    <div class="sliderContainer osdVolumeSliderContainer">
++                        <input is="emby-slider" type="range" step="1" min="0" max="100" value="0" class="osdVolumeSlider" />
++                    </div>
++                </div>
++                <div class="osdTimeText">
++                    <span class="endsAtText"></span>
++                </div>
++                </div>
++                <div class="jfgl-osd-transport" dir="ltr">
+                     <button is="paper-icon-button-light" class="btnRecord autoSize hide">
+                         <span class="xlargePaperIconButton material-icons fiber_manual_record" aria-hidden="true"></span>
+                     </button>
+@@ -62,10 +76,8 @@
+                     </button>
+                 </div>
+ 
+-                <div class="osdTimeText">
+-                    <span class="endsAtText"></span>
+-                </div>
+ 
++                <div class="jfgl-osd-side jfgl-osd-end">
+                 <button is="emby-ratingbutton" type="button" class="btnUserRating hide autoSize paper-icon-button-light" title="${Rate}">
+                     <span class="xlargePaperIconButton material-icons favorite" aria-hidden="true"></span>
+                 </button>
+@@ -76,14 +88,6 @@
+                 <button is="paper-icon-button-light" class="btnAudio hide autoSize" title="${Audio}">
+                     <span class="xlargePaperIconButton material-icons audiotrack" aria-hidden="true"></span>
+                 </button>
+-                <div class="volumeButtons hide-mouse-idle-tv">
+-                    <button is="paper-icon-button-light" class="buttonMute autoSize" title="${Mute} (M)" aria-label="${Mute}">
+-                        <span class="xlargePaperIconButton material-icons volume_up" aria-hidden="true"></span>
+-                    </button>
+-                    <div class="sliderContainer osdVolumeSliderContainer">
+-                        <input is="emby-slider" type="range" step="1" min="0" max="100" value="0" class="osdVolumeSlider" />
+-                    </div>
+-                </div>
+                 <button is="paper-icon-button-light" class="btnVideoOsdSettings autoSize" title="${Settings}">
+                     <span class="largePaperIconButton material-icons settings" aria-hidden="true"></span>
+                 </button>
+@@ -96,6 +100,8 @@
+                 <button is="paper-icon-button-light" class="btnFullscreen hide autoSize" title="${Fullscreen} (F)" aria-label="${Fullscreen}">
+                     <span class="xlargePaperIconButton material-icons fullscreen" aria-hidden="true"></span>
+                 </button>
++                </div>
++            </div>
+             </div>
+         </div>
+     </div>
+diff --git a/src/apps/legacy/controllers/playback/video/index.js b/src/apps/legacy/controllers/playback/video/index.js
+index add9be8..a171bc8 100644
+--- a/src/apps/legacy/controllers/playback/video/index.js
++++ b/src/apps/legacy/controllers/playback/video/index.js
+@@ -1652,6 +1652,8 @@ export default function (view) {
+     const headerElement = document.querySelector('.skinHeader');
+     const osdBottomElement = view.querySelector('.videoOsdBottom-maincontrols');
+ 
++    void import('../../../../../jfgl/player.js').then(module => module.installPlayer(view)).catch(() => {});
++
+     nowPlayingPositionSlider.enableKeyboardDragging();
+     nowPlayingVolumeSlider.enableKeyboardDragging();
+ 
+diff --git a/src/apps/legacy/controllers/shows/episodes.js b/src/apps/legacy/controllers/shows/episodes.js
+index 74ec38e..ae1fd24 100644
+--- a/src/apps/legacy/controllers/shows/episodes.js
++++ b/src/apps/legacy/controllers/shows/episodes.js
+@@ -8,6 +8,7 @@ import globalize from 'lib/globalize';
+ import Dashboard from 'utils/dashboard';
+ import Events from 'utils/events';
+ import { setFilterStatus } from 'components/filterdialog/filterIndicator';
++import { getQualityItems, labelQuality, preferBestFirst, qualitySorts, watchSort } from '../../../../jfgl/quality.mjs';
+ 
+ import 'elements/emby-itemscontainer/emby-itemscontainer';
+ 
+@@ -72,7 +73,7 @@ export default function (view, params, tabContent) {
+         const query = getQuery();
+         setFilterStatus(page, query);
+ 
+-        ApiClient.getItems(Dashboard.getCurrentUserId(), query).then(function (result) {
++        getQualityItems(ApiClient, Dashboard.getCurrentUserId(), query).then(function (result) {
+             function onNextPageClick() {
+                 if (isLoading) {
+                     return;
+@@ -154,6 +155,7 @@ export default function (view, params, tabContent) {
+             }
+ 
+             itemsContainer.innerHTML = html;
++            labelQuality(itemsContainer, result.Items);
+             imageLoader.lazyChildren(itemsContainer);
+             userSettings.saveQuerySettings(getSavedQueryKey(), query);
+             loading.hide();
+@@ -193,6 +195,7 @@ export default function (view, params, tabContent) {
+             self.showFilterMenu();
+         });
+         tabElement.querySelector('.btnSort').addEventListener('click', function (e) {
++            watchSort(getQuery());
+             libraryBrowser.showSortMenu({
+                 items: [{
+                     name: globalize.translate('Name'),
+@@ -218,8 +221,9 @@ export default function (view, params, tabContent) {
+                 }, {
+                     name: globalize.translate('Runtime'),
+                     id: 'Runtime,SeriesSortName,SortName'
+-                }],
++                }, ...qualitySorts],
+                 callback: function () {
++                    preferBestFirst(getQuery());
+                     reloadItems(tabElement);
+                 },
+                 query: getQuery(),
+diff --git a/src/apps/legacy/controllers/shows/tvshows.js b/src/apps/legacy/controllers/shows/tvshows.js
+index 515b25e..e49724a 100644
+--- a/src/apps/legacy/controllers/shows/tvshows.js
++++ b/src/apps/legacy/controllers/shows/tvshows.js
+@@ -8,6 +8,7 @@ import * as userSettings from 'scripts/settings/userSettings';
+ import globalize from 'lib/globalize';
+ import Events from 'utils/events';
+ import { setFilterStatus } from 'components/filterdialog/filterIndicator';
++import { getQualityItems, labelQuality, preferBestFirst, qualitySorts, watchSort } from '../../../../jfgl/quality.mjs';
+ 
+ import 'elements/emby-itemscontainer/emby-itemscontainer';
+ 
+@@ -71,7 +72,7 @@ export default function (view, params, tabContent) {
+         const query = getQuery();
+         setFilterStatus(page, query);
+ 
+-        ApiClient.getItems(ApiClient.getCurrentUserId(), query).then((result) => {
++        getQualityItems(ApiClient, ApiClient.getCurrentUserId(), query).then((result) => {
+             function onNextPageClick() {
+                 if (isLoading) {
+                     return;
+@@ -183,6 +184,7 @@ export default function (view, params, tabContent) {
+ 
+             const itemsContainer = tabContent.querySelector('.itemsContainer');
+             itemsContainer.innerHTML = html;
++            labelQuality(itemsContainer, result.Items);
+             imageLoader.lazyChildren(itemsContainer);
+             userSettings.saveQuerySettings(getSavedQueryKey(), query);
+             loading.hide();
+@@ -246,6 +248,7 @@ export default function (view, params, tabContent) {
+             this.showFilterMenu();
+         });
+         tabElement.querySelector('.btnSort').addEventListener('click', function (e) {
++            watchSort(getQuery());
+             libraryBrowser.showSortMenu({
+                 items: [{
+                     name: globalize.translate('Name'),
+@@ -271,8 +274,9 @@ export default function (view, params, tabContent) {
+                 }, {
+                     name: globalize.translate('OptionReleaseDate'),
+                     id: 'PremiereDate,SortName'
+-                }],
++                }, ...qualitySorts],
+                 callback: function () {
++                    preferBestFirst(getQuery());
+                     getQuery().StartIndex = 0;
+                     reloadItems(tabElement);
+                 },
+diff --git a/src/apps/legacy/controllers/shows/tvstudios.js b/src/apps/legacy/controllers/shows/tvstudios.js
+index 3502d86..f156c2f 100644
+--- a/src/apps/legacy/controllers/shows/tvstudios.js
++++ b/src/apps/legacy/controllers/shows/tvstudios.js
+@@ -1,5 +1,6 @@
+ import loading from 'components/loading/loading';
+ import cardBuilder from 'components/cardbuilder/cardBuilder';
++import { renderNetworks } from '../../../../jfgl/networks.js';
+ 
+ function getQuery(params) {
+     const key = getSavedQueryKey(params);
+@@ -33,9 +34,10 @@ function getPromise(context, params) {
+ }
+ 
+ function reloadItems(context, params, promise) {
+-    promise.then(function (result) {
++    promise.then(async function (result) {
+         const elem = context.querySelector('#items');
+-        cardBuilder.buildCards(result.Items, {
++        const drawn = await renderNetworks(elem, ApiClient, params.topParentId, result.Items);
++        if (!drawn) cardBuilder.buildCards(result.Items, {
+             itemsContainer: elem,
+             shape: 'backdrop',
+             preferThumb: true,
+diff --git a/src/apps/legacy/controllers/user/display/index.js b/src/apps/legacy/controllers/user/display/index.js
+--- a/src/apps/legacy/controllers/user/display/index.js
++++ b/src/apps/legacy/controllers/user/display/index.js
+@@ -12,6 +12,7 @@ export default function (view, params) {
+     const currentSettings = userId === ApiClient.getCurrentUserId() ? userSettings : new UserSettings();
+ 
+     view.addEventListener('viewshow', function () {
++        void import('../../../../../jfgl/frost-settings.js').then(module => module.showGlassSettings(view)).catch(() => {});
+         if (settingsInstance) {
+             settingsInstance.loadData();
+         } else {
+diff --git a/src/apps/legacy/controllers/user/home/index.js b/src/apps/legacy/controllers/user/home/index.js
+index 457fa3b..ae1e55f 100644
+--- a/src/apps/legacy/controllers/user/home/index.js
++++ b/src/apps/legacy/controllers/user/home/index.js
+@@ -13,6 +13,7 @@ export default function (view, params) {
+     const currentSettings = userId === ApiClient.getCurrentUserId() ? userSettings : new UserSettings();
+ 
+     view.addEventListener('viewshow', function () {
++        void import('../../../../../jfgl/safe-settings.js').then(module => module.showSafeSettings(view, userId)).catch(() => {});
+         if (homescreenSettingsInstance) {
+             homescreenSettingsInstance.loadData();
+         } else {
+diff --git a/src/apps/legacy/features/search/api/useSearchSuggestions.ts b/src/apps/legacy/features/search/api/useSearchSuggestions.ts
+index 5efcaec..54dd24f 100644
+--- a/src/apps/legacy/features/search/api/useSearchSuggestions.ts
++++ b/src/apps/legacy/features/search/api/useSearchSuggestions.ts
+@@ -3,6 +3,12 @@ import type { Api } from '@jellyfin/sdk';
+ import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
+ import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
+ import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
++import { getUserViewApi } from '@jellyfin/sdk/lib/utils/api/user-view-api';
++import { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type';
++import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
++import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
++
++import { hiddenIds, isComingSoon } from '../../../../../jfgl/prefs.mjs';
+ import { useQuery } from '@tanstack/react-query';
+ 
+ import { useApi } from 'hooks/useApi';
+@@ -13,25 +19,45 @@ const fetchGetItems = async (
+     parentId?: string,
+     options?: AxiosRequestConfig
+ ) => {
+-    const response = await getLibraryApi(api).getItems(
+-        {
+-            userId,
+-            sortBy: [ItemSortBy.IsFavoriteOrLiked, ItemSortBy.Random],
+-            includeItemTypes: [
+-                BaseItemKind.Movie,
+-                BaseItemKind.Series,
+-                BaseItemKind.MusicArtist
+-            ],
+-            limit: 20,
+-            recursive: true,
+-            imageTypeLimit: 0,
+-            enableImages: false,
+-            parentId,
+-            enableTotalRecordCount: false
+-        },
+-        options
+-    );
+-    return response.data.Items || [];
++    const library = getLibraryApi(api);
++    const query = {
++        userId,
++        sortBy: [ItemSortBy.IsFavoriteOrLiked, ItemSortBy.Random],
++        includeItemTypes: [
++            BaseItemKind.Movie,
++            BaseItemKind.Series,
++            BaseItemKind.MusicArtist
++        ],
++        recursive: true,
++        imageTypeLimit: 1,
++        enableImageTypes: [ImageType.Primary],
++        fields: [ItemFields.PrimaryImageAspectRatio],
++        enableImages: true,
++        enableTotalRecordCount: false
++    };
++    if (parentId) {
++        const response = await library.getItems({ ...query, limit: 24, parentId }, options);
++        return response.data.Items || [];
++    }
++    // jfgl: skip hidden libraries and the trailer library when choosing suggestions.
++    // If the library list cannot be read, show no suggestions rather than ones that should be hidden.
++    const views: BaseItemDto[] = (await getUserViewApi(api).getUserViews({ userId }, options)).data.Items || [];
++    const libraries = views.map(view => ({ id: view.Id || '', name: view.Name || '', type: view.CollectionType || '' }));
++    const hidden: Set<string> = hiddenIds(libraries, views[0]?.ServerId || '', userId);
++    const skip = libraries.filter(lib => hidden.has(lib.id) || isComingSoon(lib));
++    if (!skip.length) {
++        const response = await library.getItems({ ...query, limit: 24 }, options);
++        return response.data.Items || [];
++    }
++    const allowed = libraries.filter(lib => lib.id && !skip.includes(lib) && ['movies', 'tvshows', 'music', ''].includes(lib.type));
++    const perLibrary = await Promise.all(allowed.map(lib => library.getItems({ ...query, limit: 12, parentId: lib.id }, options)
++        .then(response => response.data.Items || [], () => [])));
++    const merged = perLibrary.flat();
++    for (let i = merged.length - 1; i > 0; i--) {
++        const j = Math.floor(Math.random() * (i + 1));
++        [merged[i], merged[j]] = [merged[j], merged[i]];
++    }
++    return merged.slice(0, 24);
+ };
+ 
+ export const useSearchSuggestions = (parentId?: string) => {
+@@ -39,7 +65,7 @@ export const useSearchSuggestions = (parentId?: string) => {
+     const userId = user?.Id;
+ 
+     return useQuery({
+-        queryKey: ['SearchSuggestions', { parentId }],
++        queryKey: ['SearchSuggestions', { userId, parentId, hidden: (() => { try { return Object.keys(window.localStorage).filter(k => k.startsWith('jfgl-safe:')).map(k => window.localStorage.getItem(k)).join('|'); } catch { return ''; } })() }],
+         queryFn: ({ signal }) =>
+             fetchGetItems(api!, userId!, parentId, { signal }),
+         refetchOnWindowFocus: false,
+diff --git a/src/apps/legacy/features/search/components/SearchFields.tsx b/src/apps/legacy/features/search/components/SearchFields.tsx
+index 85efabd..9f9c76e 100644
+--- a/src/apps/legacy/features/search/components/SearchFields.tsx
++++ b/src/apps/legacy/features/search/components/SearchFields.tsx
+@@ -51,11 +51,16 @@ const SearchFields: FC<SearchFieldsProps> = ({
+                         placeholder={globalize.translate('Search')}
+                         autoComplete='off'
+                         // eslint-disable-next-line jsx-a11y/no-autofocus
+-                        autoFocus
++                        autoFocus={!layoutManager.mobile}
+                         value={query}
+                         onChange={onChange}
+                     />
+                 </div>
++                {query && <button type='button' className='jfgl-search-clear'
++                    aria-label='Clear search' onClick={() => { onSearch(''); inputRef.current?.focus(); }}>
++                    <span className='material-icons close' aria-hidden='true' />
++                </button>}
++
+             </div>
+             {layoutManager.tv && !browser.tv
+                 && <AlphaPicker onAlphaPicked={onAlphaPicked} />
+diff --git a/src/apps/legacy/features/search/components/SearchResults.tsx b/src/apps/legacy/features/search/components/SearchResults.tsx
+index b96910f..34ebaee 100644
+--- a/src/apps/legacy/features/search/components/SearchResults.tsx
++++ b/src/apps/legacy/features/search/components/SearchResults.tsx
+@@ -22,10 +22,14 @@ const SearchResults: FC<SearchResultsProps> = ({
+     collectionType,
+     query
+ }) => {
+-    const { data, isPending } = useSearchItems(parentId, collectionType, query?.trim());
++    const { data, isPending, isError } = useSearchItems(parentId, collectionType, query?.trim());
+ 
+     if (isPending) return <Loading />;
+ 
++    if (isError && !data?.length) {
++        return <div className='noItemsMessage centerMessage jfgl-search-error' role='alert'>{globalize.translate('ErrorDefault')}</div>;
++    }
++
+     if (!data?.length) {
+         return (
+             <div className='noItemsMessage centerMessage'>
+diff --git a/src/apps/legacy/features/search/components/SearchSuggestions.tsx b/src/apps/legacy/features/search/components/SearchSuggestions.tsx
+index a63514d..3f1bf85 100644
+--- a/src/apps/legacy/features/search/components/SearchSuggestions.tsx
++++ b/src/apps/legacy/features/search/components/SearchSuggestions.tsx
+@@ -2,9 +2,9 @@ import React, { FunctionComponent } from 'react';
+ 
+ import Loading from 'components/loading/LoadingComponent';
+ import { appRouter } from 'components/router/appRouter';
++import { useApi } from 'hooks/useApi';
+ import { useSearchSuggestions } from '../api/useSearchSuggestions';
+ import globalize from 'lib/globalize';
+-import LinkButton from 'elements/emby-button/LinkButton';
+ 
+ import 'elements/emby-button/emby-button';
+ 
+@@ -12,34 +12,37 @@ type SearchSuggestionsProps = {
+     parentId?: string | null;
+ };
+ 
++// jfgl: suggestions as a poster wall instead of a centred text list.
+ const SearchSuggestions: FunctionComponent<SearchSuggestionsProps> = ({ parentId }) => {
++    const { api } = useApi();
+     const { data: suggestions, isPending } = useSearchSuggestions(parentId || undefined);
+ 
+     if (isPending) return <Loading />;
+ 
+     return (
+-        <div
+-            className='verticalSection searchSuggestions'
+-            style={{ textAlign: 'center' }}
+-        >
+-            <div>
+-                <h2 className='sectionTitle padded-left padded-right'>
+-                    {globalize.translate('Suggestions')}
+-                </h2>
+-            </div>
+-
+-            <div className='searchSuggestionsList padded-left padded-right'>
+-                {suggestions?.map(item => (
+-                    <div key={item.Id}>
+-                        <LinkButton
+-                            className='button-link'
+-                            style={{ display: 'inline-block', padding: '0.5em 1em' }}
+-                            href={appRouter.getRouteUrl(item)}
+-                        >
+-                            {item.Name}
+-                        </LinkButton>
+-                    </div>
+-                ))}
++        <div className='verticalSection searchSuggestions jfgl-suggestions'>
++            <h2 className='sectionTitle padded-left padded-right'>
++                {globalize.translate('Suggestions')}
++            </h2>
++
++            <div className='jfgl-suggestion-grid padded-left padded-right'>
++                {suggestions?.map(item => {
++                    const tag = item.ImageTags?.Primary;
++                    const src = tag && api ?
++                        `${api.basePath}/Items/${item.Id}/Images/Primary?fillHeight=360&quality=90&tag=${encodeURIComponent(tag)}` :
++                        undefined;
++                    return (
++                        <a key={item.Id} className='jfgl-suggestion' href={appRouter.getRouteUrl(item)}>
++                            <span className='jfgl-suggestion-art'>
++                                {src ?
++                                    <img src={src} alt='' loading='lazy' decoding='async' /> :
++                                    <span className='material-icons movie' aria-hidden='true' />}
++                            </span>
++                            <span className='jfgl-suggestion-name'>{item.Name}</span>
++                            {item.ProductionYear ? <span className='jfgl-suggestion-year'>{item.ProductionYear}</span> : null}
++                        </a>
++                    );
++                })}
+             </div>
+         </div>
+     );
+diff --git a/src/components/filterdialog/filterIndicator.js b/src/components/filterdialog/filterIndicator.js
+index 90b13cd..b46f11c 100644
+--- a/src/components/filterdialog/filterIndicator.js
++++ b/src/components/filterdialog/filterIndicator.js
+@@ -7,6 +7,7 @@ export function getFilterStatus(query) {
+             || query.VideoTypes
+             || query.SeriesStatus
+             || query.Is4K
++            || query.jfglRange
+             || (query.IsHD !== undefined && query.IsHD !== null)
+             || query.IsSD
+             || query.Is3D
+diff --git a/src/components/filterdialog/filterdialog.js b/src/components/filterdialog/filterdialog.js
+index 27e7c0f..50d881d 100644
+--- a/src/components/filterdialog/filterdialog.js
++++ b/src/components/filterdialog/filterdialog.js
+@@ -92,6 +92,9 @@ function updateFilterControls(context, options) {
+         const filterName = elem.getAttribute('data-filter');
+         elem.checked = filters.includes(`,${filterName}`);
+     }
++    for (const elem of context.querySelectorAll('.chkRangeFilter')) {
++        elem.checked = (query.jfglRange || '').split(',').includes(elem.getAttribute('data-filter'));
++    }
+     context.querySelector('.chk3DFilter').checked = query.Is3D === true;
+     context.querySelector('.chkHDFilter').checked = query.IsHD === true;
+     context.querySelector('.chk4KFilter').checked = query.Is4K === true;
+@@ -160,6 +163,7 @@ function setVisibility(context, options) {
+ 
+     if (options.mode === 'movies' || options.mode === 'series' || options.mode === 'episodes') {
+         context.querySelector('.videoTypeFilters').classList.remove('hide');
++        context.querySelector('.jfglRangeFilters').classList.remove('hide');
+     }
+ 
+     if (options.mode === 'movies' || options.mode === 'series' || options.mode === 'episodes') {
+@@ -299,6 +303,14 @@ class FilterDialog {
+             elem.addEventListener('change', () => this.onVideoTypeFilterChange(elem));
+         }
+ 
++        for (const elem of context.querySelectorAll('.chkRangeFilter')) {
++            elem.addEventListener('change', () => {
++                query.StartIndex = 0;
++                query.jfglRange = Array.from(context.querySelectorAll('.chkRangeFilter:checked'), box => box.getAttribute('data-filter')).join(',');
++                triggerChange(this);
++            });
++        }
++
+         const resetFilters = context.querySelector('.resetFilters');
+         resetFilters.addEventListener('click', () => {
+             for (const elem of context.querySelectorAll('.filterDialogContent input[type="checkbox"]:checked')) {
+@@ -467,6 +479,7 @@ class FilterDialog {
+         query.IsHD = null;
+         query.Is3D = null;
+         query.Is4K = null;
++        query.jfglRange = '';
+         query.Filters = '';
+         query.SeriesStatus = '';
+         query.OfficialRatings = '';
+diff --git a/src/components/filterdialog/filterdialog.template.html b/src/components/filterdialog/filterdialog.template.html
+index eb7b4f1..ae142c6 100644
+--- a/src/components/filterdialog/filterdialog.template.html
++++ b/src/components/filterdialog/filterdialog.template.html
+@@ -39,6 +39,25 @@
+         </div>
+     </div>
+ 
++    <div is="emby-collapse" title="HDR / SDR" class="jfglRangeFilters hide" data-expanded="true">
++        <div class="collapseContent">
++            <div class="checkboxList">
++                <label>
++                    <input type="checkbox" is="emby-checkbox" class="chkRangeFilter" data-filter="HDR" />
++                    <span>HDR</span>
++                </label>
++                <label>
++                    <input type="checkbox" is="emby-checkbox" class="chkRangeFilter" data-filter="DV" />
++                    <span>Dolby Vision</span>
++                </label>
++                <label>
++                    <input type="checkbox" is="emby-checkbox" class="chkRangeFilter" data-filter="SDR" />
++                    <span>SDR</span>
++                </label>
++            </div>
++        </div>
++    </div>
++
+     <div is="emby-collapse" title="${HeaderStatus}" class="seriesStatus hide">
+         <div class="collapseContent">
+             <div class="checkboxList">
+diff --git a/src/components/homesections/homesections.js b/src/components/homesections/homesections.js
+index 1a03637..c42e571 100644
+--- a/src/components/homesections/homesections.js
++++ b/src/components/homesections/homesections.js
+@@ -20,6 +20,7 @@ import 'elements/emby-scroller/emby-scroller';
+ import 'elements/emby-button/emby-button';
+ 
+ import './homesections.scss';
++import { enabled as jfglEnabled, flags as jfglFlags } from '../../jfgl/config.mjs';
+ 
+ const MAX_SECTIONS = 10;
+ const MAX_SECTIONS_TV = MAX_SECTIONS + 1; // TV layout can have an extra section to ensure a library section is always visible
+@@ -36,6 +37,11 @@ function getAllSectionsToShow(userSettings) {
+         if (section === 'folders') {
+             section = getDefaultSection(0);
+         }
++        // jfgl: the header ribbon already lists every library.
++        if (jfglEnabled && jfglFlags.ribbon && !layoutManager.tv
++            && (section === HomeSectionType.SmallLibraryTiles || section === HomeSectionType.LibraryButtons)) {
++            section = HomeSectionType.None;
++        }
+ 
+         sections.push(section);
+     }
+@@ -80,6 +86,10 @@ export function loadSections(elem, apiClient, user, userSettings) {
+                     ));
+ 
+                 return Promise.all(promises)
++                    // Optional jfgl shelves; never block or break the stock sections.
++                    .then(() => import('../../jfgl/rows.js')
++                        .then(module => module.addRows(elem, apiClient, user, { enableOverflow: enableScrollX() }))
++                        .catch(() => {}))
+                     // Timeout for polyfilled CustomElements (webOS 1.2)
+                     .then(() => new Promise((resolve) => setTimeout(resolve, 0)))
+                     .then(() => resume(elem, { refresh: true }));
+@@ -140,6 +150,8 @@ export function resume(elem, options) {
+ 
+ function loadSection(page, apiClient, user, userSettings, userViews, section, index) {
+     const elem = page.querySelector('.section' + index);
++    if (section) elem.dataset.jfglSection = section;
++    else delete elem.dataset.jfglSection;
+     const options = { enableOverflow: enableScrollX() };
+ 
+     switch (section) {
+diff --git a/src/components/layoutManager.js b/src/components/layoutManager.js
+index 28df3cb..557e1bc 100644
+--- a/src/components/layoutManager.js
++++ b/src/components/layoutManager.js
+@@ -69,6 +69,9 @@ class LayoutManager {
+         const saved = this.getSavedLayout();
+         if (saved) {
+             this.setLayout(saved, false);
++        } else if (!browser.tv && appSettings.get(SETTING_KEY) == null) {
++            // Choose the Classic shell on first launch without saving a preference.
++            this.setLayout(browser.mobile ? LayoutMode.MobileLegacy : LayoutMode.DesktopLegacy, false);
+         } else {
+             this.autoLayout();
+         }
+diff --git a/src/components/maintabsmanager.js b/src/components/maintabsmanager.js
+index 01614e5..d27f659 100644
+--- a/src/components/maintabsmanager.js
++++ b/src/components/maintabsmanager.js
+@@ -50,6 +50,8 @@ function configureSwipeTabs(view, currentElement) {
+     if (!browser.touch || layoutManager.modern) {
+         return;
+     }
++    // jfgl: Home's second tab has no visible way back, so a stray swipe must not open it.
++    if (view.id === 'indexPage') return;
+ 
+     // implement without hammer
+     const onSwipeLeft = function (e, target) {
+diff --git a/src/index.jsx b/src/index.jsx
+index ca6b67c..38af8d3 100644
+--- a/src/index.jsx
++++ b/src/index.jsx
+@@ -123,6 +123,9 @@ build: ${__JF_BUILD_VERSION__}`);
+     // Start server notifications
+     initializeServerConnections();
+ 
++    // Optional, fail-open Classic browse enhancements.
++    await import('./jfgl/pages').then(module => module.installPageEnhancements()).catch(() => {});
++
+     // Render the app
+     await renderApp();
+ 
+diff --git a/src/scripts/libraryMenu.js b/src/scripts/libraryMenu.js
+index 7b818d4..d0160f5 100644
+--- a/src/scripts/libraryMenu.js
++++ b/src/scripts/libraryMenu.js
+@@ -57,6 +57,9 @@ function renderHeader() {
+     skinHeader.classList.add('skinHeader-withBackground');
+     skinHeader.classList.add('skinHeader-blurred');
+     skinHeader.innerHTML = html;
++    void import('../jfgl/navigation.mjs').then(module => module.installNavigation(skinHeader)).catch(() => {
++        // Keep the native tab bar if enhancement loading fails.
++    });
+ 
+     Events.trigger(document, EventType.HEADER_RENDERED);
+ 
+diff --git a/src/scripts/settings/userSettings.js b/src/scripts/settings/userSettings.js
+index 6528de0..bb89a97 100644
+--- a/src/scripts/settings/userSettings.js
++++ b/src/scripts/settings/userSettings.js
+@@ -32,6 +32,7 @@ const allowedSortSettings = ['SortBy', 'SortOrder'];
+ 
+ const filterSettingsPostfix = '-filter';
+ const allowedFilterSettings = [
++    'jfglRange',
+     'Filters', 'HasSubtitles', 'HasTrailer', 'HasSpecialFeature',
+     'HasThemeSong', 'HasThemeVideo', 'Genres', 'OfficialRatings',
+     'Tags', 'VideoTypes', 'IsSD', 'IsHD', 'Is4K', 'Is3D',
+diff --git a/webpack.common.js b/webpack.common.js
+index acf1971..8c8ad6a 100644
+--- a/webpack.common.js
++++ b/webpack.common.js
+@@ -43,7 +43,7 @@ const config = {
+     context: path.resolve(__dirname, 'src'),
+     target: 'browserslist',
+     entry: {
+-        'main.jellyfin': './index.jsx',
++        'main.jellyfin': ['./index.jsx', './jfgl/theme.css'],
+         ...THEMES_BY_ID
+     },
+     resolve: {
+diff --git a/webpack.prod.js b/webpack.prod.js
+index e45f83f..fc710d5 100644
+--- a/webpack.prod.js
++++ b/webpack.prod.js
+@@ -5,7 +5,6 @@ const common = require('./webpack.common');
+ module.exports = merge(common, {
+     mode: 'production',
+     entry: {
+-        ...common.entry,
+         'serviceworker': './serviceworker.js'
+     }
+ });

@@ -24,9 +24,10 @@ jobs:
       - name: Rebuild and test theme
         run: |
           node build.mjs
-          node --test
           node integration/make-patch.mjs
-          git diff --exit-code -- dist/theme.css integration/patches/jfgl-v12.4.patch
+          node tests/build-preview.mjs
+          node --test
+          git diff --exit-code -- dist/theme.css integration/patches/jfgl-v12.4.patch tests/jfgl-home-preview.html
       - uses: actions/upload-artifact@v4
         with:
           name: jfgl-css-and-patch

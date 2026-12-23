@@ -1,38 +1,215 @@
-/* Project-owned feature only. Native shelves never depend on this module. */
+/* Content owns its height. Keep artwork and the video in the same crop. */
 jfgl-feature[hidden], jfgl-feature [hidden] { display: none !important; }
 jfgl-feature {
-    position: relative; display: grid; isolation: isolate; overflow: hidden;
-    min-block-size: clamp(22rem, 58vh, 33rem); align-items: end;
-    margin-block-end: 1rem; background: var(--jfgl-bg); color: var(--jfgl-text);
+    --jfgl-inset: var(--jfgl-home-gutter, var(--jfgl-space-gutter));
+    --jfgl-fade-direction: 90deg;
+    --jfgl-copy-width: min(35rem, 46vw);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    box-sizing: border-box;
+    overflow: hidden;
+    margin-block-start: calc(-1 * var(--jfgl-header-space, 0px));
+    min-block-size: clamp(26rem, 65svh, 49rem);
+    background: var(--jfgl-bg);
+    color: var(--jfgl-text);
+    font: var(--jfgl-type-body)/1.45 var(--jfgl-font);
 }
+jfgl-feature:dir(rtl) { --jfgl-fade-direction: 270deg; }
 .jfgl-feature-art, .jfgl-feature-video, .jfgl-feature-fade {
-    position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
 }
-.jfgl-feature-art, .jfgl-feature-video { object-fit: cover; object-position: center 35%; }
-.jfgl-feature-video { opacity: 0; transition: opacity var(--jfgl-motion-art); }
-jfgl-feature[data-jfgl-preview="playing"] .jfgl-feature-video { opacity: 1; }
-.jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%), linear-gradient(90deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
-:dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg),transparent 55%),linear-gradient(270deg,rgba(9,11,16,.98),rgba(9,11,16,.87) 30%,rgba(9,11,16,.12) 80%); }
-.jfgl-feature-content { position: relative; padding: 4rem var(--jfgl-home-gutter,var(--jfgl-space-gutter)) 2rem; max-inline-size: 34rem; }
-.jfgl-feature-title { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.08; margin: 0 0 .75rem; overflow-wrap: anywhere; }
-.jfgl-feature-logo { display: block; max-inline-size: 100%; max-block-size: 7rem; object-fit: contain; object-position: start center; }
-.jfgl-feature-facts { color: var(--jfgl-muted); font-size: var(--jfgl-type-meta); margin: .5rem 0; }
-.jfgl-feature-overview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; margin: .75rem 0; }
-.jfgl-feature-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block-start: 1rem; }
-.jfgl-button { font: inherit; font-weight: 600; min-block-size: 44px; padding: .65rem 1.1rem; border: 1px solid var(--jfgl-control-edge); border-radius: var(--jfgl-radius-pill); background: var(--jfgl-solid-fill,var(--jfgl-glass-art-fill)); color: var(--jfgl-text); cursor: pointer; }
-.jfgl-button.jfgl-primary { background: var(--jfgl-text); color: var(--jfgl-bg); }
-.jfgl-button:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 3px; box-shadow: 0 0 0 2px var(--jfgl-bg); }
-.jfgl-button:disabled { opacity: .7; cursor: default; }
-@supports (backdrop-filter: blur(1px)) { .jfgl-button:not(.jfgl-primary) { backdrop-filter: var(--jfgl-filter-override,var(--jfgl-glass-art-filter)); } }
-@media (max-width: 48em) {
-    jfgl-feature { min-block-size: 23rem; }
-    .jfgl-feature-content { padding-block: 8rem 1rem; max-inline-size: none; }
-    .jfgl-feature-fade, :dir(rtl) .jfgl-feature-fade { background: linear-gradient(0deg,var(--jfgl-bg) 12%,rgba(9,11,16,.94) 40%,transparent 85%); }
-    .jfgl-feature-overview { display: none; }
-}
-@media (max-height: 45em) and (min-width: 48.01em) { jfgl-feature { min-block-size: 20rem; } .jfgl-feature-content { padding-block: 2rem 1rem; } }
-@media (forced-colors: active) { .jfgl-button { border: 1px solid ButtonText; } .jfgl-button:focus-visible { outline-color: Highlight; } }
+.jfgl-feature-art, .jfgl-feature-video { object-fit: cover; object-position: 60% 35%; }
 .jfgl-feature-art { z-index: 0; }
-.jfgl-feature-video { z-index: 1; }
-.jfgl-feature-fade { z-index: 2; }
-.jfgl-feature-content { z-index: 3; }
+.jfgl-feature-video { z-index: 1; opacity: 0; transition: opacity var(--jfgl-motion-art); }
+jfgl-feature[data-jfgl-preview="playing"] .jfgl-feature-video { opacity: 1; }
+/* A portrait poster is a fallback, never enlarge its centre to a full-width strip. */
+.jfgl-feature-art[data-art-type="Primary"] {
+    object-fit: contain;
+    object-position: 80% center;
+    background: var(--jfgl-bg);
+}
+.jfgl-feature-art[data-art-type="Primary"]:dir(rtl) { object-position: 20% center; }
+.jfgl-feature-fade {
+    z-index: 2;
+    background:
+        linear-gradient(0deg, var(--jfgl-bg), #0b0b0c88 18%, transparent 48%),
+        linear-gradient(var(--jfgl-fade-direction), #080809d9, #09090a91 30%, transparent 70%);
+}
+.jfgl-feature-content {
+    position: relative;
+    z-index: 3;
+    min-inline-size: 0;
+    padding-inline: var(--jfgl-inset);
+    padding-block-end: clamp(1.5rem, 4vh, 2.5rem);
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+.jfgl-feature-content > :is(h2, p) { max-inline-size: var(--jfgl-copy-width); }
+.jfgl-feature-title {
+    margin: 0 0 .75rem;
+    font-size: clamp(2.5rem, 5.4vw, 5.5rem);
+    line-height: .98;
+    font-weight: 750;
+    letter-spacing: -.055em;
+    text-wrap: balance;
+    text-shadow: 0 2px 12px #0006;
+}
+.jfgl-feature-logo {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: clamp(5rem, 15vh, 10rem);
+    object-fit: contain;
+    filter: drop-shadow(0 2px 6px #0009);
+}
+.jfgl-feature-facts { color: #efefef; font-size: .92rem; font-weight: 550; word-spacing: .15em; margin: 1.15rem 0 .5rem; }
+.jfgl-feature-overview {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.5;
+    margin: .75rem 0;
+}
+.jfgl-feature-actions, .jfgl-trailer-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+.jfgl-feature-actions { margin-block-start: 1.25rem; }
+.jfgl-trailer-controls { margin-inline-start: auto; gap: .5rem; }
+.jfgl-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: .55rem;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    padding: .65rem 1.25rem;
+    border: 1px solid #ffffff35;
+    border-radius: var(--jfgl-radius-pill);
+    font: 600 1rem/1.3 var(--jfgl-font);
+    overflow-wrap: anywhere;
+    background: var(--jfgl-surface);
+    color: var(--jfgl-text);
+    cursor: pointer;
+    transition: background-color var(--jfgl-motion-control), border-color var(--jfgl-motion-control);
+}
+.jfgl-button svg { flex: none; inline-size: 1.25em; block-size: 1.25em; pointer-events: none; }
+.jfgl-button.jfgl-icon-only { inline-size: 44px; block-size: 44px; padding: 0; font-size: 1rem; }
+.jfgl-button.jfgl-primary { background: var(--jfgl-text); border-color: transparent; color: var(--jfgl-bg); }
+.jfgl-button:focus-visible {
+    outline: var(--jfgl-focus-width) solid var(--jfgl-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 calc(var(--jfgl-focus-width) + 4px) var(--jfgl-bg);
+}
+.jfgl-button:disabled { opacity: .8; cursor: default; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .jfgl-button:not(.jfgl-primary) {
+        background: var(--jfgl-solid-fill, var(--jfgl-glass-art-fill));
+        -webkit-backdrop-filter: var(--jfgl-filter-override, var(--jfgl-glass-art-filter));
+        backdrop-filter: var(--jfgl-filter-override, var(--jfgl-glass-art-filter));
+    }
+}
+@media (hover: hover) {
+    .jfgl-button.jfgl-primary:enabled:hover { background: var(--jfgl-accent); }
+    .jfgl-button:not(.jfgl-primary):enabled:hover { background: #383839; }
+}
+@media (max-width: 48em) {
+    jfgl-feature { min-block-size: clamp(22rem, 57svh, 36rem); --jfgl-copy-width: 100%; }
+    .jfgl-feature-art, .jfgl-feature-video { object-position: 68% 30%; }
+    .jfgl-feature-art[data-art-type="Primary"], .jfgl-feature-art[data-art-type="Primary"]:dir(rtl) { object-position: center top; }
+    .jfgl-feature-content { padding-block-end: 1.5rem; }
+    /* Anchor the fade to the copy, including when a title wraps or text is scaled. */
+    .jfgl-feature-fade { background: linear-gradient(0deg, var(--jfgl-bg), transparent 60%); }
+    .jfgl-feature-content::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(0deg, var(--jfgl-bg), #0b0b0cd9 calc(100% - 8rem), transparent);
+    }
+    .jfgl-feature-overview { display: none; }
+    .jfgl-feature-actions { margin-block-start: 1rem; gap: .5rem; }
+    .jfgl-feature-actions .jfgl-button:not(.jfgl-icon-only) { padding-inline: .875rem; }
+}
+@media (max-width: 26em) {
+    .jfgl-feature-actions .jfgl-button:not(.jfgl-icon-only) { padding-inline: .7rem; font-size: .9375rem; }
+    .jfgl-feature-actions .jfgl-button:not(.jfgl-primary, .jfgl-icon-only) svg { display: none; }
+}
+@media (max-height: 39em) {
+    jfgl-feature { min-block-size: clamp(10rem, 42vh, 16rem); }
+    .jfgl-feature-content { padding-block-end: 1rem; }
+    .jfgl-feature-title { font-size: 2rem; margin-block-end: .375rem; }
+    .jfgl-feature-logo { max-block-size: 3.5rem; }
+    .jfgl-feature-overview { display: none; }
+    .jfgl-feature-actions { margin-block-start: .75rem; }
+    .jfgl-feature-content::before { background: linear-gradient(0deg, var(--jfgl-bg), #0b0b0cd9 calc(100% - 2rem), transparent); }
+}
+@media (forced-colors: active) {
+    .jfgl-button { border: 1px solid ButtonText; }
+    .jfgl-button:focus-visible { outline-color: Highlight; }
+}
+
+/* Never let tall or translated content start underneath the fixed navigation. */
+jfgl-feature .jfgl-feature-content {
+    padding-block-start: max(var(--jfgl-copy-top, 5rem), calc(var(--jfgl-header-space, 0px) + 1rem));
+}
+@media (max-width: 48em) { jfgl-feature { --jfgl-copy-top: 8rem; } }
+@media (max-height: 39em) { jfgl-feature { --jfgl-copy-top: 2rem; } }
+jfgl-feature.jfgl-no-art:not([data-jfgl-preview="playing"]) {
+    min-block-size: auto;
+    --jfgl-copy-top: 2rem;
+    background: var(--jfgl-bg);
+}
+
+.jfgl-feature-content { text-shadow: 0 1px 6px #000b; }
+.jfgl-feature-actions > .jfgl-primary {
+    min-width: 7.75rem;
+    min-height: 48px;
+    font-weight: 690;
+}
+.jfgl-feature-actions > .jfgl-button:not(.jfgl-primary) {
+    background: transparent;
+    border-color: transparent;
+    text-shadow: 0 1px 5px #000;
+    padding-inline: .75rem;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.jfgl-feature-actions > .jfgl-button:not(.jfgl-primary):hover { text-decoration: underline; text-underline-offset: .25em; }
+.jfgl-feature-actions .jfgl-trailer-controls .jfgl-button {
+    background: #15151670;
+    border-color: #ffffff5c;
+    -webkit-backdrop-filter: var(--jfgl-filter-override, blur(10px));
+    backdrop-filter: var(--jfgl-filter-override, blur(10px));
+}
+.jfgl-feature-actions .jfgl-trailer-controls .jfgl-button:hover { background: #ffffff25; }
+@media (max-width: 48em) {
+    .jfgl-feature-title { font-size: clamp(2.1rem, 9vw, 3.45rem); }
+    .jfgl-feature-logo { max-inline-size: 75%; max-block-size: 6rem; }
+    .jfgl-feature-actions > .jfgl-primary { min-width: 6.2rem; }
+    .jfgl-feature-actions .jfgl-trailer-controls { gap: .3rem; }
+    .jfgl-feature-facts { font-size: .85rem; }
+    jfgl-feature .jfgl-feature-content { padding-top: max(10rem, calc(var(--jfgl-header-space, 0px) + 1rem)); }
+    jfgl-feature .jfgl-feature-art[data-art-type="Primary"] { height: 78%; }
+}
+@media (max-width: 22em) {
+    .jfgl-feature-actions { column-gap: .2rem; }
+    .jfgl-feature-actions > .jfgl-button:not(.jfgl-primary) { padding-inline: .3rem; }
+}
+@media (max-height: 30em) and (min-width: 48em) {
+    jfgl-feature { --jfgl-copy-width: 72vw; }
+    jfgl-feature .jfgl-feature-facts { margin-block: .25rem; font-size: .8125rem; }
+    jfgl-feature .jfgl-feature-content { padding-block: calc(var(--jfgl-header-space, 0px) + .375rem) .625rem; }
+    jfgl-feature .jfgl-feature-actions { margin-block-start: .375rem; }
+}

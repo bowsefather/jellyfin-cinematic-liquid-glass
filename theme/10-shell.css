@@ -37,19 +37,6 @@
     }
 }
 
-@media (min-width: 60em) and (min-height: 32em) {
-    html:not(.layout-tv) body:not(.dashboardDocument):not(:has(.standalonePage:not(.hide))):has(
-        .backdropImage.displayingBackdropImage,
-        .itemDetailPage:not(.hide) > .itemBackdrop[style*="background-image"]
-    ) .skinHeader.skinHeader-withBackground {
-        --jfgl-header-inset-side: clamp(0.75rem, 4.45vw, 4rem);
-        --jfgl-header-inset-top: 0.25rem;
-        --jfgl-header-radius: var(--jfgl-radius-panel);
-        padding-left: max(env(safe-area-inset-left), calc(var(--jfgl-header-inset-side) + 0.5em));
-        padding-right: max(env(safe-area-inset-right), calc(var(--jfgl-header-inset-side) + 0.5em));
-    }
-}
-
 .mainDrawer {
     background-color: var(--jfgl-surface);
     color: var(--jfgl-text);

@@ -1,4 +1,4 @@
-import { button, element, facts } from './feature.mjs';
+import { button, buttonIcon, element, facts, playPreview, LINGER_MS, PHONE_HANDOVER } from './feature.mjs';
 import { createPaletteScope } from './palette.mjs';
 
 const selector = '.card[data-id][data-serverid]:is([data-type="Movie"],[data-type="Series"])';
@@ -11,6 +11,178 @@ export function previewGeometry(rect, viewport, height, sheet = false) {
     const top=sheet ? viewport.height-h-margin : clamp(rect.top+(rect.height-h)/2,margin,viewport.height-h-margin);
     return {left,top,width,maxHeight};
 }
+// Hover a video card to flick through its trickplay frames (images only, no stream).
+const videoSelector = '.card[data-id][data-serverid]:is([data-type="Movie"],[data-type="Episode"],[data-type="Video"],[data-type="MusicVideo"])';
+export function trickplayFrames(count, perSheet, sheets = 3, run = 12) {
+    // A few short runs from across the title, each from one tile sheet, so a hover downloads at most `sheets` images.
+    const fullSheets = Math.max(1, Math.floor(count / perSheet));
+    const picks = [...new Set(Array.from({ length: sheets }, (_, n) => Math.min(fullSheets - 1, Math.floor((n + 1) * fullSheets / (sheets + 1)))))];
+    const frames = [];
+    for (const sheet of picks) {
+        const first = sheet * perSheet, last = Math.min(count, first + perSheet) - 1;
+        const start = Math.min(last, first + Math.floor((last - first + 1) / 4));
+        for (let f = start; f <= Math.min(last, start + run - 1); f++) frames.push(f);
+    }
+    return frames;
+}
+function trickplayHover({ root, bridge, signal }) {
+    const doc = root.ownerDocument, win = doc.defaultView;
+    const life = new AbortController();
+    const cache = new Map();
+    let card = null, work = null, overlay = null, timer = null, tick = null, stopVideo = null;
+    const fine = () => win.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const target = node => { const c = node?.closest?.(videoSelector); return c && root.contains(c) && c.dataset.serverid === bridge.account.serverId ? c : null; };
+    // Fingers cannot hover: on phones the card that settles mid-screen counts as the hovered one.
+    const phone = () => doc.documentElement.classList.contains('layout-mobile');
+    let settled = null, settleTimer = null;
+    const wanted = c => phone() ? settled === c : c.matches(':hover');
+    function pick() {
+        const tall = win.innerHeight, wide = win.innerWidth;
+        // One moving picture at a time: the banner has the floor until it starts to scroll away.
+        const banner = root.querySelector('jfgl-feature:not([hidden])')?.getBoundingClientRect();
+        if (banner?.height && banner.bottom / banner.height >= PHONE_HANDOVER) return null;
+        let best = null, score = Infinity;
+        for (const c of root.querySelectorAll(videoSelector)) {
+            const box = c.querySelector('.cardScalable')?.getBoundingClientRect();
+            if (!box?.width || box.left < -4 || box.right > wide + 4) continue;
+            const middle = box.top + box.height / 2;
+            if (box.top < 0 || box.bottom > tall - 76) continue;
+            // The highest row that is fully on screen, so rows take their turn in order.
+            const distance = (middle < tall * .16 ? tall : 0) + middle + box.left * .35;
+            if (distance < score) { best = c; score = distance; }
+        }
+        return best;
+    }
+    function settle() {
+        win.clearTimeout(settleTimer);
+        if (!phone() || doc.hidden || win.matchMedia('(prefers-reduced-motion: reduce)').matches || win.navigator.connection?.saveData) return;
+        settleTimer = win.setTimeout(() => {
+            if (doc.querySelector('.jfgl-sheet-wrap, .dialogContainer .dialog.opened') || !bridge.playbackAllowed()) return;
+            const c = pick();
+            if (!c || (c === card && overlay)) return;
+            stop();
+            settled = c;
+            if (target(c)) void start(c).catch(stop);
+        }, 550);
+    }
+    function stop() {
+        win.clearTimeout(timer); win.clearInterval(tick); timer = tick = null;
+        work?.abort(); work = null;
+        if (stopVideo && overlay) {
+            const old = overlay;
+            stopVideo(true);
+            old.classList.add('jfgl-retiring');
+            win.setTimeout(() => old.remove(), LINGER_MS);
+        } else {
+            overlay?.remove();
+        }
+        stopVideo = null; overlay = null;
+        card = null;
+        settled = null;
+    }
+    async function start(c) {
+        const keep = settled;
+        stop();
+        settled = keep;
+        card = c;
+        const ticket = work = new AbortController();
+        const id = c.dataset.id;
+        let info = cache.get(id);
+        if (info === undefined) {
+            info = await bridge.getTrickplay(c, ticket.signal);
+            if (ticket.signal.aborted) return;
+            if (cache.size > 200) cache.clear();
+            cache.set(id, info);
+        }
+        if (work !== ticket || card !== c || !wanted(c)) return;
+        const box = c.querySelector('.cardScalable');
+        if (!box) return;
+        if (!info) {
+            // No trickplay frames for this title: play a short muted stream instead.
+            const stream = await bridge.getPreviewStream(id, ticket.signal, c);
+            if (!stream) return;
+            if (work !== ticket || card !== c || !wanted(c)) return;
+            overlay = doc.createElement('div');
+            overlay.className = 'jfgl-trickplay jfgl-hover-video';
+            overlay.setAttribute('aria-hidden', 'true');
+            const video = doc.createElement('video');
+            video.className = 'jfgl-hover-video-el';
+            video.setAttribute('tabindex', '-1');
+            video.disablePictureInPicture = true;
+            overlay.append(video);
+            box.append(overlay);
+            const mine = overlay;
+            stopVideo = playPreview(video, stream, {
+                onPlaying: () => { if (overlay === mine) mine.classList.add('jfgl-trickplay-on'); },
+                onFail: () => { if (overlay === mine) { mine.remove(); overlay = null; stopVideo = null; } }
+            });
+            return;
+        }
+        const perSheet = info.tileWidth * info.tileHeight;
+        const frames = trickplayFrames(info.count, perSheet);
+        const sheetIds = [...new Set(frames.map(f => Math.floor(f / perSheet)))];
+        const loaded = new Map();
+        await Promise.all(sheetIds.map(sheet => new Promise(resolve => {
+            const img = new win.Image();
+            img.referrerPolicy = 'no-referrer';
+            img.onload = () => { loaded.set(sheet, img); resolve(); };
+            img.onerror = () => resolve();
+            img.src = info.url(sheet);
+        })));
+        const usable = frames.filter(f => loaded.has(Math.floor(f / perSheet)));
+        if (work !== ticket || card !== c || !usable.length || !wanted(c)) return;
+        overlay = doc.createElement('div');
+        overlay.className = 'jfgl-trickplay';
+        overlay.setAttribute('aria-hidden', 'true');
+        const frame = doc.createElement('div');
+        frame.className = 'jfgl-trickplay-frame';
+        frame.style.aspectRatio = `${info.width} / ${info.height}`;
+        const bar = doc.createElement('div');
+        bar.className = 'jfgl-trickplay-progress';
+        overlay.append(frame, bar);
+        box.append(overlay);
+        let n = 0;
+        const show = () => {
+            const f = usable[n % usable.length];
+            const sheet = Math.floor(f / perSheet), offset = f % perSheet;
+            const img = loaded.get(sheet);
+            const cols = info.tileWidth;
+            const rows = Math.max(1, Math.round(img.naturalHeight / info.height)) || info.tileHeight;
+            const col = offset % cols, row = Math.floor(offset / cols);
+            frame.style.backgroundImage = `url("${img.src}")`;
+            frame.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+            frame.style.backgroundPosition = `${cols > 1 ? col / (cols - 1) * 100 : 0}% ${rows > 1 ? row / (rows - 1) * 100 : 0}%`;
+            bar.style.transform = `scaleX(${(f + 1) / info.count})`;
+            n++;
+        };
+        show();
+        overlay.classList.add('jfgl-trickplay-on');
+        tick = win.setInterval(show, 420);
+    }
+    root.addEventListener('pointerover', event => {
+        const c = target(event.target);
+        if (!c || event.pointerType === 'touch' || !fine() || c === card || c.contains(event.relatedTarget)) return;
+        stop();
+        card = c;
+        timer = win.setTimeout(() => { if (card === c) void start(c).catch(stop); }, 450);
+    }, { signal: life.signal });
+    root.addEventListener('pointerout', event => {
+        const c = target(event.target);
+        if (c && c === card && !c.contains(event.relatedTarget)) stop();
+    }, { signal: life.signal });
+    doc.addEventListener('scroll', event => {
+        // The banner and sheets scroll on their own; only the page and its rows move cards.
+        if (event.target !== doc && !root.contains(event.target)) return;
+        stop();
+        settle();
+    }, { capture: true, passive: true, signal: life.signal });
+    doc.addEventListener('visibilitychange', () => { stop(); settle(); }, { signal: life.signal });
+    settle();
+    root.addEventListener('click', stop, { capture: true, signal: life.signal });
+    signal.addEventListener('abort', () => { life.abort(); win.clearTimeout(settleTimer); stop(); }, { once: true });
+    return () => { life.abort(); win.clearTimeout(settleTimer); stop(); cache.clear(); };
+}
+
 export function cards({root,bridge,flags,signal,onCleanup,bindSurface}) {
     const doc=root.ownerDocument,win=doc.defaultView;
     const life=new AbortController();
@@ -40,7 +212,7 @@ export function cards({root,bridge,flags,signal,onCleanup,bindSurface}) {
         if(rect.bottom<0||rect.top>win.innerHeight||rect.right<0||rect.left>win.innerWidth){close();return;}
         const initial=previewGeometry(rect,viewport,0,isSheet());
         panel.style.width=initial.width+'px';panel.style.maxHeight=initial.maxHeight+'px';
-        const {left,top}=previewGeometry(rect,viewport,panel.getBoundingClientRect().height,isSheet());
+        const {left,top}=previewGeometry(rect,viewport,panel.offsetHeight,isSheet());
         panel.style.left=left+(vp?.offsetLeft??0)+'px';panel.style.top=top+(vp?.offsetTop??0)+'px';
     }
     function leaveSoon() {
@@ -59,9 +231,20 @@ export function cards({root,bridge,flags,signal,onCleanup,bindSurface}) {
         if (ticket.signal.aborted || work!==ticket) return;
         if (!item || !valid()) {close();return;}
         const node=element(doc,'section','jfgl-card-preview');panel=node;node.setAttribute('role','region');node.setAttribute('aria-label',`Preview: ${item.name||'Title'}`);
-        const dismiss=button(doc,'Close preview');dismiss.classList.add('jfgl-preview-close');node.append(dismiss);
+        const dismiss=button(doc,'Close preview');buttonIcon(dismiss,'close','Close preview');dismiss.classList.add('jfgl-preview-close');node.append(dismiss);
         const art=bridge.getArtwork(item.id,{anchor:card,maxWidth:720}) ?? bridge.getArtwork(item.id,{anchor:card,type:'Primary',maxWidth:480});
-        if(art){const image=element(doc,'img','jfgl-preview-art');image.alt='';image.referrerPolicy='no-referrer';image.src=art.url;node.append(image);}
+        if (art) {
+            const image = element(doc, 'img', 'jfgl-preview-art');
+            image.alt = '';
+            image.referrerPolicy = 'no-referrer';
+            image.dataset.artType = art.type;
+            image.addEventListener('error', () => {
+                image.remove();
+                if (panel === node) place();
+            }, { once: true, signal: ticket.signal });
+            image.src = art.url;
+            node.append(image);
+        }
         const info=element(doc,'div','jfgl-preview-info');info.append(element(doc,'h3','jfgl-preview-title',item.name||'Title'));
         if(facts(item))info.append(element(doc,'p','jfgl-preview-facts',facts(item)));
         if(item.positionTicks>0)info.append(element(doc,'p','jfgl-preview-facts',`Resume at ${Math.floor(item.positionTicks/600000000)} min`));
@@ -100,7 +283,11 @@ export function cards({root,bridge,flags,signal,onCleanup,bindSurface}) {
     function decorate(card){
         if(triggers.has(card)||!eligible(card)||card.matches('button,a'))return;
         const box=card.querySelector('.cardScalable');if(!box)return;
-        const btn=button(doc,'Preview');btn.classList.add('jfgl-preview-trigger');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label',`Preview ${card.querySelector('.cardImageContainer')?.getAttribute('aria-label')||'title'}`);
+        const btn = button(doc);
+        btn.classList.add('jfgl-preview-trigger');
+        btn.setAttribute('aria-expanded','false');
+        const title = card.querySelector('.cardImageContainer')?.getAttribute('aria-label') || card.querySelector('.cardText')?.textContent || 'title';
+        buttonIcon(btn, 'preview', 'Preview ' + title);
         box.append(btn);triggers.set(card,btn);
     }
     function scan(node){if(node.nodeType!==1)return;if(node.matches(selector))decorate(node);node.querySelectorAll(selector).forEach(decorate);}
@@ -113,7 +300,7 @@ export function cards({root,bridge,flags,signal,onCleanup,bindSurface}) {
     });
     observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-id','data-type','data-serverid']});
     listen(root,'click',e=>{const btn=e.target.closest?.('.jfgl-preview-trigger');const card=eligible(btn);if(!btn||!card||triggers.get(card)!==btn)return;e.stopImmediatePropagation();e.preventDefault();if(!scrolling)safeOpen(card,true,btn);},{capture:true});
-    listen(root,'pointerover',e=>{const card=eligible(e.target);if(!card||!isFine()||e.pointerType==='touch'||contains(card,e.relatedTarget)||scrolling)return;clearTimeout(hoverTimer);if(blocked===card)return;if(anchor&&anchor!==card)close();hoverTimer=win.setTimeout(()=>safeOpen(card,false),320);});
+    onCleanup(trickplayHover({root,bridge,signal}));
     listen(root,'pointerout',e=>{const card=eligible(e.target);if(!card||contains(card,e.relatedTarget))return;clearTimeout(hoverTimer);if(blocked===card)blocked=null;if(anchor===card){if(!panel){close();return;}leaveSoon();}});
     listen(doc,'pointerdown',e=>{if(panel&&!contains(panel,e.target)&&!contains(anchor,e.target)&&!hasDialog())close({suppress:true});},{capture:true});
     listen(doc,'focusin',e=>{

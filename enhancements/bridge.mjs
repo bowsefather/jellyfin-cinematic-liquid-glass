@@ -84,6 +84,72 @@ export function createViewBridge({ apiClient, user, view, data, signal, nativeAc
             if (!active() || !Array.isArray(items)) return [];
             return items.filter(accept).map(describe);
         },
+        async getLibraries() {
+            const items = await request(() => data.libraries(account.id, signal), []);
+            if (!active() || !Array.isArray(items)) return [];
+            const skip = new Set(['music', 'books', 'livetv', 'playlists', 'photos', 'boxsets', 'folders', 'trailers']);
+            return items.filter(view => text(view?.Id) && !skip.has(view.CollectionType ?? ''))
+                .map(view => Object.freeze({ id: view.Id, name: text(view.Name) ?? 'Library', type: text(view.CollectionType) }));
+        },
+        // Re-admit items saved by this account on this browser so the banner can paint before the network answers.
+        adoptCached(rawItems) {
+            if (!active() || !Array.isArray(rawItems)) return [];
+            return rawItems.map(item => item && typeof item === 'object' ? { ...item, MediaType: item.Type === 'Series' ? 'Unknown' : 'Video', IsFolder: item.Type === 'Series' } : null).filter(item => item && accept(item) &&
+                (item.BackdropImageTags?.length || item.ImageTags?.Primary)).map(describe);
+        },
+        exportCached(ids) {
+            return (Array.isArray(ids) ? ids : []).map(id => allowed.get(id)).filter(Boolean).map(item => ({
+                Id: item.Id, ServerId: item.ServerId, Type: item.Type, Name: item.Name, ProductionYear: item.ProductionYear,
+                CommunityRating: item.CommunityRating, OfficialRating: item.OfficialRating,
+                Overview: typeof item.Overview === 'string' ? item.Overview.slice(0, 600) : undefined,
+                RunTimeTicks: item.RunTimeTicks, LocalTrailerCount: item.LocalTrailerCount,
+                UserData: item.UserData ? { PlaybackPositionTicks: item.UserData.PlaybackPositionTicks, IsFavorite: item.UserData.IsFavorite } : undefined,
+                BackdropImageTags: item.BackdropImageTags?.slice(0, 1),
+                ImageTags: item.ImageTags ? { Primary: item.ImageTags.Primary, Logo: item.ImageTags.Logo } : undefined
+            }));
+        },
+        async getCarouselItems(libraryIds, { limit = 10 } = {}) {
+            const ids = Array.isArray(libraryIds) ? libraryIds.filter(id => text(id)) : [];
+            if (!ids.length || !data?.latestItems) return [];
+            const count = Math.max(1, Math.min(20, Math.floor(number(limit) ?? 10)));
+            const items = await request(() => data.latestItems(account.id, ids, count, signal), null);
+            if (!active()) return [];
+            if (!Array.isArray(items)) return null; // The request failed; the caller decides what to keep.
+            return items.filter(item => accept(item) && (item.BackdropImageTags?.length || item.ImageTags?.Primary))
+                .slice(0, count).map(describe);
+        },
+        async getPreviewStream(itemId, workSignal, anchor) {
+            const ok = () => playbackAllowed() && !workSignal?.aborted && (anchor
+                ? anchor.isConnected && view.root.contains(anchor) && anchor.dataset.id === itemId && anchor.dataset.serverid === account.serverId &&
+                    ['Movie', 'Episode', 'Video', 'MusicVideo'].includes(anchor.dataset.type)
+                : allowed.has(itemId));
+            if (!ok() || !data?.previewSource) return null;
+            let id = itemId;
+            // A series slide previews its newest episode on disk.
+            if (!anchor && allowed.get(itemId)?.Type === 'Series') {
+                id = await request(() => data.latestEpisodeId?.(account.id, itemId, workSignal), null);
+                if (!id || !ok()) return null;
+            }
+            const source = await request(() => data.previewSource(account.id, id, workSignal), null);
+            if (!source) return null;
+            if (!ok()) { source.stop(); return null; }
+            let Hls = null;
+            try { Hls = await data.loadHls(); } catch { Hls = null; }
+            if (!ok()) { source.stop(); return null; }
+            return Object.freeze({ url: source.url, stop: source.stop, startSeconds: source.startSeconds ?? 0, direct: source.direct ?? null, Hls });
+        },
+        async getTrickplay(anchor, workSignal) {
+            const id = anchor?.dataset?.id;
+            const videoCard = () => active() && anchor?.isConnected && view.root.contains(anchor) && anchor.dataset.id === id &&
+                anchor.dataset.serverid === account.serverId && ['Movie', 'Episode', 'Video', 'MusicVideo'].includes(anchor.dataset.type);
+            if (!workSignal || workSignal.aborted || !playbackAllowed() || !videoCard() || !data?.trickplay) return null;
+            const result = await request(() => data.trickplay(account.id, id, workSignal), null);
+            if (workSignal.aborted || !videoCard() || !result?.info || result.item?.Id !== id) return null;
+            const { Width, Height, TileWidth, TileHeight, ThumbnailCount, Interval } = result.info;
+            if (![Width, Height, TileWidth, TileHeight, ThumbnailCount].every(n => Number.isFinite(n) && n > 0)) return null;
+            return Object.freeze({ width: Width, height: Height, tileWidth: TileWidth, tileHeight: TileHeight,
+                count: ThumbnailCount, interval: Interval, url: index => result.url(index) });
+        },
         async getMetadata(itemId) {
             const entry = active() && allowed.get(itemId);
             if (!entry) return null;

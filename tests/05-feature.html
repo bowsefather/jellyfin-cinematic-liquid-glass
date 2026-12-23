@@ -5,7 +5,7 @@ import { trailer } from '../enhancements/trailer.mjs';
 const params = new URLSearchParams(location.search); const requests = []; window.requests = requests;
 const item = {Id:'movie',Type:'Movie',MediaType:'Video',Name:'Synthetic film',Overview:'A test title with an original generated preview.',ProductionYear:2026,BackdropImageTags:['1'],LocalTrailerCount:1,UserData:{PlaybackPositionTicks:100}};
 const apiClient = {serverId:()=> 'test',getCurrentUserId:()=> 'viewer'};
-if (params.has('deny')) HTMLMediaElement.prototype.play = () => Promise.reject(new Error('Autoplay denied'));
+if (params.has('deny')) HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('Autoplay denied', 'NotAllowedError'));
 let onStart; window.mediaStart = () => onStart?.();
 const controller = createEnhancements({flags:{trailer:true},modules:{feature,trailer},data:()=>({
     eligibleItems:async()=>[item],metadata:async()=>item,artworkUrl:()=> 'assets/backdrop.png',

@@ -1,0 +1,58 @@
+✔ numeric order and reproducible output (604.361889ms)
+✔ missing foundation (232.25531ms)
+✔ duplicate number (172.701058ms)
+✔ bad filename (243.79389ms)
+✔ remote import (195.900567ms)
+✔ escaped import (327.787687ms)
+✔ unclosed block (352.22567ms)
+✔ mismatched delimiter (468.380039ms)
+✔ unclosed comment (418.591958ms)
+✔ unclosed string (401.867163ms)
+✔ preview fits first/last/top/bottom cards and small viewport (17.770802ms)
+✔ card admission uses active visible identity, exact response and abort; action invalidates on recycled anchor (14.648818ms)
+Minimum token contrast {
+  text: '9.25',
+  muted: '5.14',
+  focus: '7.61',
+  edge: '4.21',
+  separator: '15.37'
+}
+✔ token contrast on composited art, quiet glass and solid settings (20.896551ms)
+✔ source patch carries exact standalone CSS and wires it to the initial main entry (1.417903ms)
+✔ compiled artifact check rejects absent, unlinked and incomplete theme CSS (110.873363ms)
+✔ home rules stay scoped and do not change navigation or native visibility (36.478352ms)
+✔ native progress geometry and scroll behavior remain untouched (8.720545ms)
+✔ video sizing uses the native playback monitor and adapts to target widths (6.023436ms)
+✔ local fixture covers empty, single, many and independent shelves (22.171831ms)
+✔ Home fixture preserves row order, progress and episode context across 24 scenarios (1.704522ms)
+✔ all flags off leaves the stock tree alone, with or without optional modules (11.863499ms)
+✔ absent plugin leaves one hidden host before stock shelves with zero data or action requests (1.940815ms)
+✔ ten visits and repeated mount/resume calls leave one host and one action binding (34.000648ms)
+✔ account switch aborts old requests and title and discards a late metadata reply (1.150172ms)
+✔ server-visible items gate metadata, artwork, native actions and local trailers (9.316837ms)
+✔ artwork keeps client base path and title change cancels work scoped to the former artwork (2.336157ms)
+✔ enabled modules are independent and cleanup and low effects are scoped to the view (3.224828ms)
+✔ each individual feature switch suppresses only its own module; low effects restores prior value (1.485423ms)
+✔ warm and cool yield distinct restrained hues; monochrome, black, white and alpha fall back (4.956599ms)
+✔ scope rejects delayed stale artwork, caches by revision and clears account scope (13.071127ms)
+✔ cumulative patch applies and reverses against reconstructed hunk contexts (not upstream) (336.703303ms)
+✔ synthetic directory swap and CSS rollback preserve original bytes and unrelated preferences (54.478948ms)
+✔ shell modules have no remote dependencies or generated class hashes (6.731287ms)
+✔ header decoration cannot intercept input and stacking stays local (5.583799ms)
+✔ active navigation has a non-colour cue and visible focus (0.485156ms)
+✔ visibility and scrolling remain owned by Jellyfin (4.975259ms)
+✔ pre-authentication backdrop is neutral and hidden (3.653489ms)
+✔ fixture references the integrated stylesheet and local script (3.295193ms)
+✔ standalone preview embeds the current stylesheet and runs without external scripts (3.932347ms)
+✔ detail action keeps a dark label on both light backgrounds (0.436273ms)
+✔ fixed navigation consumes only the reserved padding, including on resize and cleanup (0.618706ms)
+✔ failed backdrop uses the poster, then keeps readable text and actions when both fail (1.556349ms)
+✔ trailer icons have accessible names and expose the unavailable state after an error (12.703958ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 43
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4684.813848

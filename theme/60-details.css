@@ -1,20 +1,142 @@
 /* Native detail artwork and banner preferences remain authoritative. */
 .itemDetailPage .itemBackdrop {box-shadow:inset 0 -6rem 5rem -2rem var(--jfgl-bg)}
-.itemDetailPage .detailRibbon {background-color:rgba(9,11,16,.83);background-image:linear-gradient(0deg,var(--jfgl-wash,transparent),transparent);box-shadow:0 -1px 0 #ffffff12,0 12px 34px #0003;color:var(--jfgl-text)}
 .itemDetailPage .detailLogo {filter:drop-shadow(0 2px 8px #000b)}
 .itemDetailPage .nameContainer {font-family:var(--jfgl-font);overflow-wrap:anywhere;min-inline-size:0}
 .itemDetailPage .itemMiscInfo {color:var(--jfgl-muted)}
 .itemDetailPage .detailImageContainer .cardScalable {border-radius:var(--jfgl-radius-card)}
-.itemDetailPage .mainDetailButtons > .detailButton:not(.hide) {border-radius:var(--jfgl-radius-pill);background-color:#242a34;box-shadow:inset 0 0 0 1px #ffffff24}
-.itemDetailPage .mainDetailButtons > .btnPlay:not(.hide) {background-color:var(--jfgl-accent);color:#090b10;box-shadow:0 3px 12px #0005;font-weight:650}
 .itemDetailPage .mainDetailButtons > .detailButton:not(.hide):focus {outline:3px solid var(--jfgl-focus)!important;outline-offset:3px}
 .itemDetailPage .detailSectionContent {color:var(--jfgl-text);line-height:1.55;overflow-wrap:anywhere}
 .itemDetailPage .detailSectionContent .tagline {font-weight:600;color:var(--jfgl-muted)}
-.itemDetailPage .detailSectionContent :is(.overview-expand,.itemExternalLinks .button-link) {color:var(--jfgl-accent)}
-.itemDetailPage .trackSelections:not(.hide) {flex-wrap:wrap;gap:.65rem}
+.itemDetailPage .detailSectionContent .overview-expand, .itemDetailPage .detailSectionContent .itemExternalLinks .button-link {color:var(--jfgl-accent)}
 .itemDetailPage .trackSelectionFieldContainer {max-inline-size:100%;min-inline-size:0}
-.itemDetailPage .detailTrackSelect {max-inline-size:100%;background-color:var(--jfgl-surface);border-radius:var(--jfgl-radius-card)}
 .itemDetailPage .detailTrackSelect:enabled:focus,.itemDetailPage .overview-expand:focus-visible {outline:3px solid var(--jfgl-focus)!important;outline-offset:2px}
 .itemDetailPage .detailVerticalSection .sectionTitle {font-family:var(--jfgl-font);font-weight:650;letter-spacing:-.02em}
-@media(max-width:50em){.itemDetailPage .mainDetailButtons:not(.hide){flex-wrap:wrap;gap:.35rem}.itemDetailPage .detailRibbon{background-color:rgba(9,11,16,.93)}.itemDetailPage .detailTrackSelect{max-inline-size:100%}}
+@media(max-width:50em){.itemDetailPage .mainDetailButtons:not(.hide){flex-wrap:wrap;gap:.35rem}.itemDetailPage .detailTrackSelect{max-inline-size:100%}}
 @media(forced-colors:active){.itemDetailPage .mainDetailButtons > .detailButton:not(.hide):focus,.itemDetailPage .detailTrackSelect:enabled:focus,.itemDetailPage .overview-expand:focus-visible{outline-color:Highlight!important}}
+
+/* Keep the primary label dark in every pointer and keyboard state. */
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled:not(.hide) {
+    font-weight: 650;
+    background-color: var(--jfgl-accent);
+    color: var(--jfgl-bg);
+}
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled:hover {
+    background-color: var(--jfgl-text);
+}
+.itemDetailPage .mainDetailButtons {
+    gap: .625rem;
+    flex-wrap: wrap;
+    margin-block-start: .875rem;
+}
+.itemDetailPage .mainDetailButtons > button.detailButton:not(.hide) {
+    border-radius: var(--jfgl-radius-pill);
+    box-sizing: border-box;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    padding-inline: 1rem;
+}
+.itemDetailPage .trackSelections:not(.hide) {
+    flex-wrap: wrap;
+    align-items: end;
+    margin-block: 1.25rem;
+    gap: 1rem;
+}
+.itemDetailPage .trackSelectionFieldContainer {
+    flex: 0 1 14rem;
+}
+.itemDetailPage .trackSelectionFieldContainer label {
+    color: var(--jfgl-muted);
+    font-size: var(--jfgl-type-meta);
+}
+.itemDetailPage .detailTrackSelect {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    background-color: var(--jfgl-surface);
+    border-radius: var(--jfgl-radius-card);
+    margin-block-start: .375rem;
+    min-block-size: 44px;
+    inline-size: 100%;
+    padding-inline-start: .75rem;
+    color: var(--jfgl-text);
+    border: 1px solid var(--jfgl-control-edge);
+}
+@media (max-width: 36em) {
+    .itemDetailPage .trackSelectionFieldContainer { flex: 1 1 8rem; }
+}
+
+.itemDetailPage .detailRibbon {
+    background: var(--jfgl-bg);
+    color: var(--jfgl-text);
+    box-shadow: none;
+    font-family: var(--jfgl-font);
+}
+.layout-desktop .itemDetailPage .detailRibbon {
+    background: linear-gradient(0deg, var(--jfgl-bg) 35%, #0b0b0cde 67%, transparent);
+    height: auto;
+    min-height: 7.2em;
+    padding-block: 1rem .25rem;
+    /* A flex formatting context beside the native floated poster counts its
+       width a second time. Use the same text inset as the synopsis. */
+    display: block;
+}
+
+.itemDetailPage .nameContainer :is(h1,.itemName) {
+    margin-block: 0 .3em;
+    font-weight: 660;
+    line-height: 1.1;
+    letter-spacing: -.04em;
+    white-space: normal;
+    text-shadow: 0 1px 8px #0009;
+}
+.layout-desktop .itemDetailPage .nameContainer h1 { font-size: clamp(1.8rem, 3.35vw, 3.5rem); }
+.itemDetailPage .mainDetailButtons:not(.hide) {
+    justify-content: flex-start;
+    gap: .35rem;
+    margin: .7rem 0;
+}
+.itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(.hide) {
+    --jfgl-control-shadow: 0 0 transparent;
+    margin: 0;
+    box-shadow: none;
+    padding: .45rem;
+    width: auto;
+    height: auto;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(.hide):not(.btnPlay) { background: transparent; }
+.itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.hide):not(.btnPlay) { background: #ffffff17; }
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled:not(.hide) {
+    flex-flow: row;
+    gap: .4rem;
+    padding-inline: 1.4rem;
+    font: 650 1rem/1.2 var(--jfgl-font);
+    text-transform: none;
+    color: var(--jfgl-bg);
+    background-color: var(--jfgl-accent);
+}
+.itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled:not(.hide):hover { background-color: var(--jfgl-text); }
+.itemDetailPage .btnPlay[title]::after { content: attr(title); }
+.itemDetailPage .detailSectionContent .overview { max-inline-size: 67ch; line-height: 1.6; }
+.itemDetailPage .detailTrackSelect { border-color: #ffffff30; background: #ffffff08; }
+.layout-mobile .itemDetailPage .mainDetailButtons { justify-content: center; }
+
+.layout-mobile .itemDetailPage .itemBackdrop { margin-top: 0; }
+.layout-desktop .itemDetailPage .itemBackdrop:not(.hide) {
+    height: clamp(20rem, 49vh, 42rem);
+    box-shadow: inset 0 -9rem 7rem -3rem var(--jfgl-bg);
+}
+/* Desktop artwork is painted behind the page by the shared backdrop manager. */
+.layout-desktop .itemDetailPage .detailPageWrapperContainer {
+    background: var(--jfgl-bg);
+    color: var(--jfgl-text);
+}
+.layout-desktop .itemDetailPage .detailPagePrimaryContainer > .detailImageContainer.hide-mobile {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+}
+.layout-desktop .itemDetailPage .detailPagePrimaryContainer {
+    min-height: max(0px, calc(37.5vw - 12.96em));
+}

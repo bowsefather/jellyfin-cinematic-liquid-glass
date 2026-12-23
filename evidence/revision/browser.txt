@@ -1,0 +1,36 @@
+navigation
+desktop False {'x': 0, 'y': 0, 'width': 1440, 'height': 70.390625}
+PASS drag, cancel, keyboard, click, reduced motion and replacement
+mobile False {'x': 0, 'y': 779.609375, 'width': 390, 'height': 64.390625}
+PASS drag, cancel, keyboard, click, reduced motion and replacement
+mobile True {'x': 0, 'y': 715.609375, 'width': 360, 'height': 64.390625}
+PASS drag, cancel, keyboard, click, reduced motion and replacement
+delivery
+PASS 1440x900: linked stylesheet (intercepted), login surface, hero height, loaded artwork, styled action, no horizontal overflow
+PASS 390x844: linked stylesheet (intercepted), login surface, hero height, loaded artwork, styled action, no horizontal overflow
+home
+PASS 1440x900 LTR and RTL
+PASS 1366x768 LTR and RTL
+PASS 1024x500 LTR and RTL
+PASS 390x844 LTR and RTL
+PASS 320x640 LTR and RTL
+PASS 844x390 LTR and RTL
+feature
+PASS real muted WebM, manual pause across scroll, native resume dispatch, release and teardown (synthetic)
+PASS still fallback ?bad
+PASS mobile viewport autoplay and user retry after policy denial
+PASS no automatic stream under reduced motion, manual playback, competing media release
+cards
+PASS desktop first/last bounds, hover crossing, Escape, keyboard focus, favourite, correct resume ID, Back, recycled card and cleanup
+PASS explicit touch preview and narrow sheet bounds (touch emulation)
+surfaces
+Browser: 143.0.7499.0
+PASS 1366x768 desktop: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 1440x900 desktop: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 360x800 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 390x844 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 844x390 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 768x1024 mobile: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+PASS 1920x1080 tv: CSS-only, keyboard, version select, recovery, footer, OSD, low effects, forced colours, RTL/text scaling, no requests
+Baseline synthetic scroll: 50 intervals, median 16.70 ms, max 100.04 ms
+Theme synthetic scroll: 57 intervals, median 16.70 ms, max 49.97 ms

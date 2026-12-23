@@ -1,0 +1,14 @@
+/* Light focused by the glass. Drawn once per size by glass.mjs; the pill leans it as it moves. */
+.jfgl-caustic {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    mix-blend-mode: plus-lighter;
+    opacity: .62;
+    transition: opacity 200ms;
+}
+.jfgl-caustic[hidden] { display: none; }
+.jfgl-lens .jfgl-caustic { opacity: .5; }
+.jfgl-lens:is([data-held], [data-moving]) .jfgl-caustic { opacity: .95; }
+jfgl-feature .jfgl-carousel-controls > :not(.jfgl-caustic) { position: relative; z-index: 1; }
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) { .jfgl-caustic { display: none; } }

@@ -1,0 +1,130 @@
+/* Movies > Collections: wide tiles made from the films inside. */
+.jfgl-collection-grid.itemsContainer {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));
+    gap: 1.25rem;
+    padding: .5rem var(--jfgl-space-gutter) 2rem !important;
+    text-align: start !important;
+}
+.jfgl-collection.card { width: auto !important; min-width: 0; }
+.jfgl-collection-art {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 1.125rem;
+    background: linear-gradient(145deg, #26282e, #141417);
+    box-shadow: 0 10px 28px #0007;
+    isolation: isolate;
+    transition: transform 260ms cubic-bezier(.2, .8, .2, 1), box-shadow 260ms;
+}
+.jfgl-collection-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(0deg, #000000d9 0%, #0000006b 38%, transparent 68%), linear-gradient(270deg, #0000008c, transparent 55%);
+}
+.jfgl-collection-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: inherit;
+    box-shadow: inset 0 1px #ffffff38, inset 0 0 0 1px #ffffff1c;
+    pointer-events: none;
+}
+.jfgl-collection-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 400ms, transform 700ms cubic-bezier(.2, .8, .2, 1);
+}
+.jfgl-collection-still.is-ready { opacity: 1; }
+.jfgl-collection-fan { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.jfgl-collection-poster {
+    position: absolute;
+    top: 13%;
+    right: 6%;
+    height: 56%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: .5rem;
+    box-shadow: 0 6px 18px #000a, 0 0 0 1px #ffffff26;
+    transform-origin: 50% 120%;
+    opacity: 0;
+    transition: transform 320ms cubic-bezier(.2, .8, .2, 1), opacity 300ms;
+}
+.jfgl-collection-poster.is-ready { opacity: 1; }
+.jfgl-collection-poster:nth-child(1) { z-index: 3; transform: translateX(-34%); }
+.jfgl-collection-poster:nth-child(2) { z-index: 2; transform: translateX(-68%) rotate(-7deg) scale(.93); }
+.jfgl-collection-poster:nth-child(3) { z-index: 1; transform: rotate(7deg) scale(.93); }
+.jfgl-collection-words { position: absolute; z-index: 3; inset: auto 4.75rem 1.1rem 1.25rem; display: grid; gap: .2rem; pointer-events: none; }
+.jfgl-collection-name { font: 700 1.4rem/1.15 var(--jfgl-font); letter-spacing: -.022em; color: #fff; text-shadow: 0 1px 10px #000a; text-wrap: balance; }
+.jfgl-collection-facts { min-height: 1.2em; font: 500 .85rem/1.2 var(--jfgl-font); color: #ffffffc7; }
+.jfgl-collection-open { position: absolute; z-index: 4; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.jfgl-collection-open:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: -4px; }
+.jfgl-collection-play {
+    position: absolute;
+    z-index: 6;
+    right: 1rem;
+    bottom: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff2e;
+    color: #fff;
+    box-shadow: inset 0 1px 1px #ffffff80, inset 0 0 0 1px #ffffff26;
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+    cursor: pointer;
+    transition: background 150ms, color 150ms;
+}
+.jfgl-collection-play::before { content: ""; width: 0; height: 0; margin-left: 3px; border: solid transparent; border-width: .45rem 0 .45rem .72rem; border-left-color: currentColor; }
+.jfgl-collection-play:is(:hover, :focus-visible) { background: #fff; color: #000; }
+.jfgl-collection-play:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 2px; }
+@media (hover: hover) {
+    .jfgl-collection-art:hover { transform: translateY(-4px); box-shadow: 0 18px 40px #000a; }
+    .jfgl-collection-art:hover .jfgl-collection-still { transform: scale(1.05); }
+    .jfgl-collection-art:hover .jfgl-collection-poster:nth-child(2) { transform: translateX(-88%) rotate(-11deg) scale(.95); }
+    .jfgl-collection-art:hover .jfgl-collection-poster:nth-child(3) { transform: translateX(16%) rotate(11deg) scale(.95); }
+}
+/* The Collections library page: tiles only. */
+.jfgl-collections-page :is(.alphaPicker, .itemsViewSettingsContainer, .paging) { display: none !important; }
+.jfgl-collections-page > :is(.padded-left, .padded-right) { padding-inline: 0 !important; }
+.jfgl-collections-page .jfgl-collection-grid { padding-top: 1rem !important; }
+.jfgl-collection-more { grid-column: 1 / -1; margin-top: 1rem; }
+.jfgl-collection-more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    background: #ffffff14;
+    box-shadow: inset 0 0 0 1px #ffffff1f;
+    color: #fff;
+    font: 600 .95rem/1 var(--jfgl-font);
+    list-style: none;
+    cursor: pointer;
+}
+.jfgl-collection-more > summary::-webkit-details-marker { display: none; }
+.jfgl-collection-more > summary::before { content: ""; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 180ms; }
+.jfgl-collection-more[open] > summary::before { transform: rotate(45deg); }
+.jfgl-collection-more > summary > span { color: #ffffff9e; font-weight: 500; }
+.jfgl-collection-more > summary:hover { background: #ffffff24; }
+.jfgl-collection-more > summary:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 2px; }
+.jfgl-collection-more > .jfgl-collection-grid { padding: 1.25rem 0 0 !important; }
+/* A short list needs no paging text or A to Z strip. */
+.jfgl-collections-short :is(.paging, .alphaPicker) { display: none !important; }
+.jfgl-collections-short > .flex:first-child { justify-content: flex-end; padding-inline: var(--jfgl-space-gutter); padding-block: .75rem .25rem; }
+@media (prefers-reduced-motion: reduce) { .jfgl-collection-art, .jfgl-collection-art * { transition: none !important; } }
+
+/* Bitrate and HDR under each title while sorting or filtering by them. */
+.cardText.jfgl-quality { color: #ffffffa8; font-size: .8em; }

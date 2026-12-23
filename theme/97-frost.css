@@ -1,0 +1,90 @@
+/* Settings > Display > Glass. Each part takes over only when its slider is below "Frosted"; --jfgl-frost-* runs from 0 to 1. */
+html[data-jfgl-frost-player] .jfgl-osd-bar, html[data-jfgl-frost-player] .jfgl-frost-sample-player {
+    background: rgb(28 28 32 / calc(8% + 26% * var(--jfgl-frost-player)));
+    -webkit-backdrop-filter: blur(calc(24px * var(--jfgl-frost-player))) saturate(calc(1.1 + .5 * var(--jfgl-frost-player)));
+    backdrop-filter: blur(calc(24px * var(--jfgl-frost-player))) saturate(calc(1.1 + .5 * var(--jfgl-frost-player)));
+}
+/* The clearer the glass, the more the labels carry their own shade. */
+html[data-jfgl-frost-player] #videoOsdPage .jfgl-osd-bar .material-icons { filter: drop-shadow(0 0 3px rgb(0 0 0 / calc(85% * (1 - var(--jfgl-frost-player))))); }
+html[data-jfgl-frost-player] #videoOsdPage .jfgl-osd-bar :is(.osdTextContainer, .osdTimeText),
+html[data-jfgl-frost-player] .jfgl-frost-sample-player { text-shadow: 0 0 4px rgb(0 0 0 / calc(95% * (1 - var(--jfgl-frost-player)))), 0 1px 2px rgb(0 0 0 / calc(80% * (1 - var(--jfgl-frost-player)))); }
+html[data-jfgl-frost-player] #videoOsdPage .jfgl-osd-bar .osdTimeText { color: #ffffffe0; }
+html[data-jfgl-frost-player] .jfgl-osd-bar .mdl-slider-background-flex { box-shadow: 0 0 4px rgb(0 0 0 / calc(60% * (1 - var(--jfgl-frost-player)))); }
+html.layout-mobile[data-jfgl-frost-player] #videoOsdPage .jfgl-osd-transport button { background: rgb(0 0 0 / calc(12% + 33% * var(--jfgl-frost-player))); }
+
+html[data-jfgl-frost-bars]:not(.layout-tv) body:not(.dashboardDocument) .skinHeader.skinHeader-withBackground:not(.osdHeader) {
+    --jfgl-header-fill: rgb(12 12 13 / calc(10% + 40% * var(--jfgl-frost-bars)));
+    --jfgl-header-filter: blur(calc(22px * var(--jfgl-frost-bars))) saturate(calc(1.1 + .25 * var(--jfgl-frost-bars)));
+}
+html[data-jfgl-frost-bars] :is(.jfgl-tabs, .jfgl-tab-search)::before {
+    background: rgb(26 26 30 / calc(18% + 54% * var(--jfgl-frost-bars)));
+    -webkit-backdrop-filter: blur(calc(22px * var(--jfgl-frost-bars))) saturate(calc(1.1 + .6 * var(--jfgl-frost-bars)));
+    backdrop-filter: blur(calc(22px * var(--jfgl-frost-bars))) saturate(calc(1.1 + .6 * var(--jfgl-frost-bars)));
+}
+html[data-jfgl-frost-bars] :is(.jfgl-ribbon-link, .jfgl-tab, .jfgl-tab-search, .skinHeader:not(.osdHeader) :is(.pageTitle, .emby-tab-button)) {
+    text-shadow: 0 0 4px rgb(0 0 0 / calc(90% * (1 - var(--jfgl-frost-bars)))), 0 1px 3px #0007;
+}
+html[data-jfgl-frost-bars] :is(.jfgl-tab svg, .jfgl-tab-search svg, .skinHeader:not(.osdHeader) .material-icons) { filter: drop-shadow(0 0 2px rgb(0 0 0 / calc(80% * (1 - var(--jfgl-frost-bars))))); }
+html[data-jfgl-frost-bars] :is(.jfgl-tab, .jfgl-tab-search) { color: #ffffffd9; }
+
+html[data-jfgl-frost-controls]:not(.layout-mobile) jfgl-feature .jfgl-carousel-controls,
+html[data-jfgl-frost-controls] .jfgl-frost-sample-controls {
+    background: rgb(12 12 14 / calc(6% + 20% * var(--jfgl-frost-controls)));
+    -webkit-backdrop-filter: blur(calc(16px * var(--jfgl-frost-controls))) saturate(calc(1.1 + .2 * var(--jfgl-frost-controls)));
+    backdrop-filter: blur(calc(16px * var(--jfgl-frost-controls))) saturate(calc(1.1 + .2 * var(--jfgl-frost-controls)));
+}
+html[data-jfgl-frost-controls] :is(jfgl-feature .jfgl-carousel-controls .jfgl-button svg, .jfgl-frost-sample-controls span) { filter: drop-shadow(0 0 3px rgb(0 0 0 / calc(85% * (1 - var(--jfgl-frost-controls))))); }
+html[data-jfgl-frost-controls] .jfgl-feature-actions .jfgl-trailer-controls .jfgl-button {
+    background: rgb(21 21 22 / calc(12% + 32% * var(--jfgl-frost-controls)));
+    -webkit-backdrop-filter: blur(calc(10px * var(--jfgl-frost-controls)));
+    backdrop-filter: blur(calc(10px * var(--jfgl-frost-controls)));
+}
+
+/* The panel itself. */
+.jfgl-frost-scene {
+    position: relative;
+    isolation: isolate;
+    height: 13rem;
+    margin: 1rem 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    background:
+        repeating-linear-gradient(115deg, #ffffff30 0 3px, transparent 3px 26px),
+        radial-gradient(circle at 78% 34%, #ffe9b0 0 2.4rem, transparent 2.5rem),
+        linear-gradient(180deg, #27406e, #c4683f 58%, #3a1a22 59%, #120b12);
+}
+.jfgl-frost-sample {
+    position: absolute;
+    box-sizing: border-box;
+    border-radius: 999px;
+    color: #fff;
+    font: 600 .875rem/1 var(--jfgl-font);
+    white-space: pre;
+    box-shadow: inset 0 1px 1px #ffffff73, inset 0 -1px 1px #ffffff33, inset 0 0 0 1px #ffffff1f, 0 8px 24px #0006;
+}
+.jfgl-frost-sample > span { position: relative; z-index: 1; display: grid; place-items: center; height: 100%; }
+.jfgl-frost-sample-bars {
+    inset: 0 0 auto;
+    height: 2.75rem;
+    border-radius: 0;
+    background: rgb(12 12 13 / calc(10% + 40% * var(--jfgl-frost-bars, 1)));
+    box-shadow: inset 0 -1px #ffffff1f;
+    text-shadow: 0 0 4px rgb(0 0 0 / calc(90% * (1 - var(--jfgl-frost-bars, 1))));
+    -webkit-backdrop-filter: blur(calc(22px * var(--jfgl-frost-bars, 1))) saturate(1.2);
+    backdrop-filter: blur(calc(22px * var(--jfgl-frost-bars, 1))) saturate(1.2);
+}
+.jfgl-frost-sample-controls { right: 1rem; top: 3.75rem; width: 6.5rem; height: 2.75rem; background: rgb(12 12 14 / 26%); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.jfgl-frost-sample-controls > span { font-size: 1.5rem; }
+.jfgl-frost-sample-player { inset: auto 0 1rem; width: min(26rem, 100% - 2rem); height: 4rem; margin-inline: auto; border-radius: 1.5rem; background: rgb(28 28 32 / 34%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.jfgl-frost-panel { color: var(--jfgl-text); }
+.jfgl-frost-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem 1rem; padding: .9rem 0; }
+.jfgl-frost-row + .jfgl-frost-row { border-top: 1px solid #ffffff12; }
+.jfgl-frost-row output { color: var(--jfgl-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.jfgl-frost-slider { grid-column: 1 / -1; width: 100%; height: 1.75rem; margin: 0; accent-color: #fff; cursor: pointer; }
+.jfgl-frost-levels { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; }
+.jfgl-frost-levels button { min-height: 2.25rem; padding: 0 .75rem; border: 0; border-radius: 999px; background: none; color: var(--jfgl-muted); font: 550 .875rem/1 var(--jfgl-font); cursor: pointer; }
+.jfgl-frost-levels button:first-child { justify-self: start; }
+.jfgl-frost-levels button:last-child { justify-self: end; }
+.jfgl-frost-levels button[aria-pressed="true"] { background: #ffffff1f; color: #fff; }
+:is(.jfgl-frost-slider, .jfgl-frost-levels button):focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 2px; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) { .jfgl-frost-sample { background: var(--jfgl-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }

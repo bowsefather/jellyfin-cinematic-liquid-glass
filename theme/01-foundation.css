@@ -27,3 +27,8 @@
         transition-duration: var(--jfgl-motion-control);
     }
 }
+/* The video plays beneath #videoOsdPage, which must stay transparent. */
+html:not(.layout-tv) body:not(.dashboardDocument) :is(#indexPage.homePage, .libraryPage:not(.backdropPage, .selfBackdropPage, #videoOsdPage)) {
+    background-color: var(--jfgl-bg);
+    color: var(--jfgl-text);
+}

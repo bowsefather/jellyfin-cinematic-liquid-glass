@@ -1,0 +1,22 @@
+Synthetic offline HTTP and media fixtures. External requests and service workers disabled.
+WARNING in asset size limit: The following asset(s) exceed the recommended size limit (244 KiB).
+WARNING in entrypoint size limit: The following entrypoint(s) combined asset size exceeds the recommended limit (244 KiB). This can impact web performance.
+webpack 5.109.0 compiled with 2 warnings in 122089 ms
+PASS integrated initial stylesheet: main.jellyfin.84dfa4a496c49527a9b3.css
+release-desktop
+LOGIN https://fixture.invalid/web/index.html#/login?serverid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&url=%2Fhome
+HOME https://fixture.invalid/web/index.html#/home
+HEADER {'x': 0, 'y': 0, 'width': 1366, 'height': 65.46875}
+PLAYING
+FAVORITES after drag
+DETAIL https://fixture.invalid/web/index.html#/details?id=cccccccccccccccccccccccccccccccc&serverId=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+DETAIL aligned at 443.265625
+PASS compiled client
+release-mobile
+LOGIN https://fixture.invalid/web/index.html#/login?serverid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&url=%2Fhome
+HOME https://fixture.invalid/web/index.html#/home
+HEADER {'x': 0, 'y': 775.859375, 'width': 412, 'height': 63.140625}
+PLAYING
+FAVORITES after drag
+DETAIL https://fixture.invalid/web/index.html#/details?id=cccccccccccccccccccccccccccccccc&serverId=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+PASS compiled client

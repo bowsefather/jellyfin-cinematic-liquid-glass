@@ -2,9 +2,17 @@
 import Events from 'utils/events';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { enabled, flags } from './config.mjs';
+import { installFrost } from './frost.mjs';
 
 export function installPageEnhancements() {
-    if (!enabled || !flags.cardExpansion) return;
+    if (!enabled) return;
+    installFrost();
+    // Warm the Home banner code while the app is still signing in, so Home paints sooner.
+    try {
+        void Promise.all([import('./entry.mjs'), import('./bridge-native.js'), import('./feature.mjs'),
+            import('./prefs.mjs'), import('./rows.js')]).catch(() => {});
+    } catch { /* Optional. */ }
+    if (!flags.cardExpansion) return;
     let generation = 0;
     let root, active, observer;
     function clear() {

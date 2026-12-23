@@ -4,11 +4,11 @@ Reference [Web v12.4](https://github.com/jellyfin/jellyfin-web/tree/0a580ce8df89
 
 ## Use the preview
 
-Extract the project and open [the standalone Home preview](../tests/jfgl-home-preview.html) locally. This uses invented titles, artwork and progress. **Theme** compares the cumulative stylesheet with a simplified baseline. **Test banner** inserts a static sample to check alignment and available space. The actual feature and trailers belong to a later task.
+Extract the project and open [the standalone Home preview](../tests/jfgl-home-preview.html) locally. This uses invented titles, artwork and progress. **Theme** compares the cumulative stylesheet with a simplified baseline. **Featured title** shows a static example with the theme’s banner layout and buttons. Resume and Details open sample information. The standalone preview does not connect to Jellyfin or play video.
 
 Use **Titles** to choose zero, one or eight items per eligible row. Use **Shelves** to show both playback rows, either one, or only Latest Media. Select a viewport, try RTL, and choose **Check layout**. Use Tab to move through cards and inspect the end of each row. These are synthetic checks. They do not prove playback, authentication or installed-client behaviour.
 
-For a Jellyfin trial, use the [development installation instructions](foundation.md). Replace the preceding test copy with `dist/theme.css` once. The file contains all eight modules from tasks 01–03. Never paste the fixture script or HTML into Branding.
+For a Jellyfin trial, use the [development installation instructions](foundation.md). Replace the preceding test copy with `dist/theme.css` once. The bundle contains the current theme modules. Never paste the fixture script or HTML into Branding.
 
 ## Set the order
 
@@ -32,7 +32,7 @@ Latest Media is different. `components/homesections/sections/recentlyAdded.ts` r
 
 ## Layout choices
 
-The Home tab sets a shared logical gutter for the headings and scrolling frames. The future feature can inherit `--jfgl-home-gutter`. No space is reserved for it. On smaller screens the video rows show a full card and a portion of the next one. The CSS keeps Jellyfin's native artwork shape, ordering, progress width and playback actions. TV layout keeps its native card widths.
+The Home tab sets a shared logical gutter for the headings and scrolling frames. The featured title inherits `--jfgl-home-gutter`. No space is reserved for it. On smaller screens the video rows show a full card and a portion of the next one. The CSS keeps Jellyfin's native artwork shape, ordering, progress width and playback actions. TV layout keeps its native card widths.
 
 On a development instance, check that the first available shelf remains visible and the last card is reachable with keyboard and touch. Compare actual resume locations with the stock client, try a library with missing artwork, and test a slow or failed response separately from an empty row. Confirm empty shelves disappear according to Jellyfin's own state. Check the nested Latest Media layout after both playback rows disappear.
 

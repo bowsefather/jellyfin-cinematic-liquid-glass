@@ -1,8 +1,7 @@
-import { button, element } from './feature.mjs';
+import { button, buttonIcon, element } from './feature.mjs';
 
 export function autoplayEligible(win, doc, flags) {
     return !flags.lowEffects && !doc.documentElement.classList.contains('layout-tv') &&
-        win.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 48em)').matches &&
         !win.matchMedia('(prefers-reduced-motion: reduce)').matches && !win.navigator.connection?.saveData &&
         !['slow-2g', '2g'].includes(win.navigator.connection?.effectiveType);
 }
@@ -27,13 +26,17 @@ export function trailer({ host, bridge, flags, signal, onCleanup }) {
         video.disablePictureInPicture = true;
         video.setAttribute('aria-hidden', 'true');
         video.setAttribute('tabindex', '-1');
-        const toggle = button(doc, 'Play preview');
-        const mute = button(doc, 'Unmute preview');
+        const group = element(doc, 'div', 'jfgl-trailer-controls');
+        const toggle = button(doc);
+        const mute = button(doc);
+        buttonIcon(toggle, 'preview', 'Play preview');
+        buttonIcon(mute, 'muted', 'Unmute preview');
         mute.hidden = true;
-        controls.append(toggle, mute);
+        group.append(toggle, mute);
+        controls.append(group);
         host.prepend(video);
-        let visible = false, manualPause = false, started = false, failed = false, stopped = false;
-        let delay, timeout, epoch = 0;
+        let running = false, visible = false, manualPause = false, started = false, failed = false, stopped = false;
+        let delay, timeout, epoch = 0, index = 0, resumeAt = 0;
         const abort = new AbortController();
         const listen = (node, event, fn, capture = false) => node.addEventListener(event, fn, { signal: abort.signal, capture });
         const allowed = () => !stopped && !title.signal.aborted && bridge.playbackAllowed() && visible && !doc.hidden && !bridge.mediaBusy();
@@ -43,19 +46,33 @@ export function trailer({ host, bridge, flags, signal, onCleanup }) {
             video.pause(); video.removeAttribute('src'); video.load();
             video.muted = true;
             host.removeAttribute('data-jfgl-preview');
-            toggle.textContent = 'Play preview'; mute.textContent = 'Unmute preview'; mute.hidden = true;
+            running = false;
+            buttonIcon(toggle, failed ? 'unavailable' : 'preview', failed ? 'Preview unavailable' : 'Play preview');
+            buttonIcon(mute, 'muted', 'Unmute preview');
+            mute.hidden = true;
         }
         function halt() { manualPause = true; release(); }
-        function fail() { failed = true; release(); toggle.disabled = true; toggle.textContent = 'Preview unavailable'; }
+        function fail() {
+            if (++index < trailers.length && allowed()) {
+                release();
+                resumeAt = 0;
+                void start();
+                return;
+            }
+            failed = true;
+            release();
+            toggle.disabled = true;
+        }
         async function start() {
             clearTimeout(delay);
             if (!allowed() || failed) return;
             started = true;
             const ticket = ++epoch;
-            toggle.textContent = 'Pause preview';
+            running = true;
+            buttonIcon(toggle, 'pause', 'Pause preview');
             timeout = win.setTimeout(() => { if (ticket === epoch) fail(); }, 10000);
             try {
-                const url = await bridge.getTrailerStream(title.itemId, trailers[0].id);
+                const url = await bridge.getTrailerStream(title.itemId, trailers[index].id);
                 if (ticket !== epoch) return;
                 if (!allowed()) { release(); return; }
                 if (!url) { fail(); return; }
@@ -64,7 +81,11 @@ export function trailer({ host, bridge, flags, signal, onCleanup }) {
                 await video.play();
                 if (ticket !== epoch) return;
                 if (!allowed()) release();
-            } catch { if (ticket === epoch) fail(); }
+            } catch (error) {
+                if (ticket !== epoch) return;
+                if (error?.name === 'NotAllowedError') halt();
+                else fail();
+            }
         }
         function schedule() {
             clearTimeout(delay);
@@ -76,14 +97,17 @@ export function trailer({ host, bridge, flags, signal, onCleanup }) {
             if (!allowed() || !video.getAttribute('src')) { release(); return; }
             clearTimeout(timeout); host.setAttribute('data-jfgl-preview', 'playing'); mute.hidden = false;
         });
-        listen(video, 'ended', halt);
+        listen(video, 'loadedmetadata', () => {
+            if (resumeAt > 0 && resumeAt < video.duration) video.currentTime = resumeAt;
+        });
+        listen(video, 'ended', () => { resumeAt = 0; halt(); });
         listen(video, 'error', () => { if (video.getAttribute('src')) fail(); });
         listen(toggle, 'click', () => {
-            if (toggle.textContent === 'Pause preview') halt();
+            if (running) { resumeAt = video.currentTime; halt(); }
             else { manualPause = false; void start(); }
         });
         listen(mute, 'click', () => {
-            if (allowed() && !video.paused) { video.muted = !video.muted; mute.textContent = video.muted ? 'Unmute preview' : 'Mute preview'; }
+            if (allowed() && !video.paused) { video.muted = !video.muted; buttonIcon(mute, video.muted ? 'muted' : 'sound', video.muted ? 'Unmute preview' : 'Mute preview'); }
         });
         // Stop before native actions (including any native shelf play) or competing media start.
         listen(doc, 'click', event => {
@@ -103,7 +127,7 @@ export function trailer({ host, bridge, flags, signal, onCleanup }) {
         if (!observer) visible = true; // manual only when visibility cannot be observed
         dispose = () => {
             stopped = true; abort.abort(); observer?.disconnect(); offPlayback(); release();
-            video.remove(); toggle.remove(); mute.remove();
+            video.remove(); group.remove();
         };
         title.signal.addEventListener('abort', dispose, { once: true, signal: abort.signal });
     }
