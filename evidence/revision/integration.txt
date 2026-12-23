@@ -1,0 +1,4 @@
+PASS patched Classic Home modules with synthetic dependencies: saved order, section tags, ten visits, pause, sign-out, slow profile switch and teardown
+PASS enhancements disabled, ten visits, preserved native shelves and no subscriptions
+PASS simulated missing chunk, ten visits, preserved native shelves and no subscriptions
+PASS exact upstream patch round trip and matching patched src

@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 let frame;
 let surface;
+let bannerLife;
 const names = ['Copper Horizon', 'The Glass Orchard', 'Northern Signals', 'Paper Satellites',
     'Amber Coast', 'Quiet Meridian', 'Silver Tides', 'Velvet Canyon'];
 const titles = {resume: 'Continue Watching', nextup: 'Next Up', latest: 'Latest Media'};
@@ -58,18 +59,52 @@ function showInfo(title, text) {
 function render() {
     if (!surface) return;
     $('results').textContent = 'Select Check layout to test the current view.';
+    const [width, height] = $('size').value === 'auto' ?
+        [frame.parentElement.clientWidth, Math.max(420, innerHeight - frame.parentElement.offsetTop - 2)] :
+        $('size').value.split('x');
+    $('preview').style.width = width + 'px';
+    $('preview').style.height = height + 'px';
+    surface.documentElement.className = Number(width) < 600 ? 'layout-mobile' : 'layout-desktop';
+    surface.documentElement.dir = $('rtl').checked ? 'rtl' : 'ltr';
     surface.defaultView.scrollTo(0, 0);
     const sections = surface.querySelector('#homeTab .homeSectionsContainer');
     sections.replaceChildren();
     const count = Number($('count').value);
     const mode = $('shelves').value;
+    bannerLife?.abort();
     surface.querySelector('#sampleBanner')?.remove();
     const {rows, showBanner} = makeScenario(mode, count, $('banner').checked);
-    if (showBanner) {
-        const banner = surface.createElement('section');
+    // Switching off the theme also removes the enhanced banner from the stock view.
+    surface.querySelector('#theme').media = $('styled').checked ? 'all' : 'not all';
+    if (showBanner && $('styled').checked) {
+        bannerLife = new surface.defaultView.AbortController();
+        const banner = surface.createElement('jfgl-feature');
         banner.id = 'sampleBanner';
-        banner.innerHTML = '<div class="cardImageContainer" data-art="2"></div><div class="sampleCopy"><small>Sample feature</small><h1>Northern Signals</h1></div>';
+        banner.setAttribute('role', 'region');
+        banner.setAttribute('aria-label', 'Featured title');
+        banner.innerHTML = `<div class="jfgl-feature-art cardImageContainer" data-art="2"></div>
+            <div class="jfgl-feature-fade" aria-hidden="true"></div>
+            <div class="jfgl-feature-content">
+              <h2 class="jfgl-feature-title">Northern Signals</h2>
+              <p class="jfgl-feature-facts">2026 · PG-13 · ★ 8.2 · 109 min</p>
+              <p class="jfgl-feature-overview">A radio astronomer traces a mysterious transmission to a deserted observatory in the Arctic.</p>
+              <div class="jfgl-feature-actions">
+                <button type="button" class="jfgl-button jfgl-primary">Resume</button>
+                <button type="button" class="jfgl-button">Details</button>
+              </div>
+            </div>`;
         sections.before(banner);
+        const [resume, details] = banner.querySelectorAll('button');
+        resume.onclick = () => showInfo('Northern Signals', 'Resume from 00:42:00 · Playback is simulated in this offline sample.');
+        details.onclick = () => showInfo('Northern Signals', banner.querySelector('.jfgl-feature-overview').textContent);
+        // The portable build embeds the production icon and header helpers.
+        if (typeof buttonIcon === 'function') {
+            buttonIcon(resume, 'play');
+            buttonIcon(details, 'details');
+            fitHeader(banner, bannerLife.signal);
+        } else {
+            banner.style.setProperty('--jfgl-header-space', '3.5rem');
+        }
     }
     for (const [rowIndex, {key, items}] of rows.entries()) {
         const section = document.createElement('div');
@@ -96,14 +131,7 @@ function render() {
         empty.textContent = 'No titles available in this sample.';
         sections.append(empty);
     }
-    const [width, height] = $('size').value === 'auto' ?
-        [frame.parentElement.clientWidth, Math.max(420, innerHeight - frame.parentElement.offsetTop - 2)] :
-        $('size').value.split('x');
-    $('preview').style.width = width + 'px';
-    $('preview').style.height = height + 'px';
-    surface.documentElement.className = Number(width) < 600 ? 'layout-mobile' : 'layout-desktop';
-    surface.documentElement.dir = $('rtl').checked ? 'rtl' : 'ltr';
-    surface.querySelector('#theme').media = $('styled').checked ? 'all' : 'not all';
+
 }
 
 if (typeof document === 'undefined') {
@@ -131,8 +159,12 @@ if (typeof document === 'undefined') {
                     return range.getBoundingClientRect()[direction];
                 });
                 check('Headings align with artwork', art.every((rect,i) => Math.abs(rect[direction] - headingEdges[i]) <= 2));
-                const banner = surface.querySelector('.sampleCopy');
-                if (banner) check('Feature aligns with artwork', Math.abs(banner.getBoundingClientRect()[direction] - art[0][direction]) <= 2);
+                const banner = surface.querySelector('.jfgl-feature-title');
+                if (banner) {
+                    const primary = surface.querySelector('.jfgl-primary').getBoundingClientRect();
+                    check('Feature aligns with artwork', [banner.getBoundingClientRect(), primary].every(rect => Math.abs(rect[direction] - art[0][direction]) <= 2));
+                    check('Title clears header', banner.getBoundingClientRect().top >= surface.querySelector('.skinHeader').getBoundingClientRect().bottom);
+                }
             }
             check('Visual order follows document order', art.every((rect, i) => !i || rect.top > art[i-1].top));
             check('No page-wide overflow', surface.documentElement.scrollWidth <= surface.documentElement.clientWidth + 1);

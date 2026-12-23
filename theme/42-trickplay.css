@@ -1,0 +1,44 @@
+/* 42-trickplay.css */
+/* Hover preview built from the server's trickplay frames. Cover-cropped to the card's own shape. */
+.cardScalable:has(> .jfgl-trickplay) { position: relative; }
+.jfgl-trickplay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    border-radius: inherit;
+    background: #000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--jfgl-motion-control);
+}
+.jfgl-trickplay.jfgl-trickplay-on { opacity: 1; }
+.jfgl-trickplay-frame {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    min-inline-size: 100%;
+    min-block-size: 100%;
+    background-repeat: no-repeat;
+}
+.jfgl-trickplay-progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 3px;
+    background: var(--jfgl-accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+}
+.jfgl-trickplay-progress:dir(rtl) { transform-origin: right center; }
+@media (prefers-reduced-motion: reduce) {
+    .jfgl-trickplay { transition: none; }
+}
+.jfgl-hover-video-el {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}

@@ -1,3 +1,5 @@
+For the compiled package, extract into a new directory. Use the enclosed `jellyfin-web` folder as the built Web assets in part B. Skip the compilation steps. See [the quick start](README.md) for the display mode and browser requirements.
+
 # Windows installation — development preview, not approved for live deployment
 
 Target is Web **v12.4**, commit `0a580ce8df89282dfd120b6d5efb8e106da23bd5`, Classic/Dark. Do not use the old 10.11.6 instructions. The owner reports the live paths `C:\Program Files\Jellyfin\Server\jellyfin-web` and `C:\ProgramData\Jellyfin\Server`, service account NetworkService, port 8096. None of the following was executed against that server. Start with an isolated 12.4 instance on a different port with separate Web, data, cache, configuration and logs, a disposable library and normal/restricted test profiles. Never copy or point it at the live database or plugin directory.

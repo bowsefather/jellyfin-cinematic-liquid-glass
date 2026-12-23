@@ -58,9 +58,10 @@ export function createPaletteScope(surface, { sample = readPalette, maxEntries =
     }
     return {apply,reset,destroy(){reset();cache.clear();}};
 }
-export function palette({ root, host, bridge, signal, onCleanup }) {
+export function palette({ host, bridge, signal, onCleanup }) {
     if (!host) return;
-    const scope=createPaletteScope(root);
+    // The banner only. On the whole page each new title restyled every card below it, which froze scrolling and the pill.
+    const scope=createPaletteScope(host);
     const update=title => {
         if (!title?.artwork) { scope.reset(); return; }
         const art=bridge.getArtwork(title.itemId,{type:title.artwork.type,maxWidth:96});

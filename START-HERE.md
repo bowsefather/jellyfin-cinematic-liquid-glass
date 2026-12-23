@@ -1,3 +1,5 @@
+> For the 20 December 2026 build see [current setup](README.md) and [revision checks](REVISION.md). The records below describe earlier iterations.
+
 # Current checkpoint: task 14 development preview
 
 Use [README.md](README.md), [INSTALL.md](INSTALL.md), [ROLLBACK.md](ROLLBACK.md) and [docs/results.md](docs/results.md) first. All numbered tasks have provisional implementations; remaining work is actual pinned upstream builds and real-instance/device acceptance, plus recorded design gaps. The original assignment pack below is retained for scope.

@@ -1,0 +1,253 @@
+/* Phones: a plain title row on top, one floating tab bar at the bottom. */
+.jfgl-tabbar, .jfgl-sheet-wrap { display: none; }
+html.layout-mobile .skinHeader .jfgl-ribbon { display: none !important; }
+html.layout-mobile .jfgl-tabbar {
+    --bar: 3.75rem;
+    position: fixed;
+    z-index: 900;
+    inset-inline: .75rem;
+    bottom: max(.75rem, env(safe-area-inset-bottom));
+    display: flex;
+    gap: .5rem;
+    max-width: 30rem;
+    margin-inline: auto;
+    color: #fff;
+    font-family: var(--jfgl-font);
+    pointer-events: none;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+html.layout-mobile .jfgl-tabbar.is-away { transform: translateY(calc(100% + 2rem)); opacity: 0; visibility: hidden; }
+html.layout-mobile:has(#videoOsdPage:not(.hide)) .jfgl-tabbar,
+html.layout-mobile:has(.standalonePage:not(.hide)) .jfgl-tabbar,
+html.layout-mobile body.dashboardDocument .jfgl-tabbar { display: none; }
+
+.jfgl-tabs, .jfgl-tab-search { position: relative; box-sizing: border-box; height: var(--bar); border-radius: 999px; pointer-events: auto; }
+/* The blur sits on a layer of its own, so the pill inside can still refract the page. */
+.jfgl-tabs::before, .jfgl-tab-search::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: rgb(26 26 30 / 72%);
+    box-shadow: inset 0 1px 1px #ffffff4d, inset 0 0 0 1px #ffffff17, 0 8px 28px #0009;
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+}
+.jfgl-tabs { flex: 1; display: flex; padding: 4px; touch-action: none; }
+.jfgl-tab, .jfgl-tab-search {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: .2rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #ffffffa8;
+    font: 600 .6875rem/1 var(--jfgl-font);
+    letter-spacing: -.005em;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.jfgl-tab { position: relative; flex: 1 1 0; min-width: 0; border-radius: 999px; z-index: 4; transition: color .15s; }
+.jfgl-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jfgl-tab svg, .jfgl-tab-search svg { width: 1.5rem; height: 1.5rem; pointer-events: none; }
+.jfgl-tab[aria-current="page"], .jfgl-tab-search[aria-current="page"] { color: #fff; }
+.jfgl-tab[aria-current="page"] svg .fill { fill: currentColor; fill-opacity: .3; }
+.jfgl-tab-search[aria-current="page"]::before { background: rgb(92 92 98 / 78%); }
+.jfgl-tab-search { flex: none; width: var(--bar); }
+.jfgl-tabs:has(.jfgl-lens:is([data-held], [data-moving])) .jfgl-tab { z-index: 1; }
+.jfgl-tab:active svg, .jfgl-tab-search:active svg { transform: scale(.9); }
+:is(.jfgl-tab, .jfgl-tab-search, .jfgl-sheet a, .jfgl-sheet button):focus-visible { outline: 3px solid var(--jfgl-focus); outline-offset: -3px; }
+
+/* More: the remaining libraries first, then the app's own tools. */
+html.layout-mobile .jfgl-sheet-wrap { position: fixed; inset: 0; z-index: 1100; display: block; background: #0009; opacity: 0; transition: opacity .2s; }
+html.layout-mobile .jfgl-sheet-wrap.is-open { opacity: 1; }
+.jfgl-sheet {
+    position: absolute;
+    inset: auto .5rem max(.5rem, env(safe-area-inset-bottom));
+    max-width: 32rem;
+    max-height: 80vh;
+    margin-inline: auto;
+    box-sizing: border-box;
+    padding: 1.25rem .75rem .75rem;
+    overflow-y: auto;
+    border-radius: 1.75rem;
+    background: #1c1c20;
+    box-shadow: inset 0 1px 1px #ffffff33, inset 0 0 0 1px #ffffff14;
+    color: #fff;
+    font-family: var(--jfgl-font);
+    transform: translateY(2rem);
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+}
+.is-open .jfgl-sheet { transform: none; }
+.jfgl-sheet h2 { margin: 0 .75rem .5rem; font: 700 1.375rem/1.2 var(--jfgl-font); letter-spacing: -.02em; }
+.jfgl-sheet :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0 .75rem;
+    border: 0;
+    border-radius: 1rem;
+    background: none;
+    color: inherit;
+    font: 550 1.0625rem/1.2 var(--jfgl-font);
+    text-align: start;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.jfgl-sheet :is(a, button):active { background: #ffffff14; }
+.jfgl-sheet svg { flex: none; width: 1.5rem; height: 1.5rem; color: #ffffffb3; }
+.jfgl-sheet hr { height: 1px; margin: .5rem .75rem; border: 0; background: #ffffff14; }
+
+/* Title row. The drawer, search and group watch live in the bar and the sheet. */
+html.layout-mobile .skinHeader:not(.osdHeader) :is(.mainDrawerButton, .headerHomeButton, .headerSearchButton, .headerSyncButton) { display: none !important; }
+html.layout-mobile .skinHeader:not(.osdHeader) .headerTop { flex-wrap: nowrap; min-height: 3.25rem; padding-block: .25rem; }
+html.layout-mobile .skinHeader:not(.osdHeader) .headerLeft { flex: 1; min-width: 0; min-inline-size: 0; }
+html.layout-mobile .skinHeader:not(.osdHeader) .headerRight { flex: none; margin-inline-start: auto; }
+html.layout-mobile .skinHeader:not(.osdHeader) .pageTitle { margin: 0 .5rem; overflow: hidden; font: 700 1.375rem/1.2 var(--jfgl-font); letter-spacing: -.025em; text-overflow: ellipsis; white-space: nowrap; }
+html.layout-mobile .skinHeader:not(.osdHeader) .headerTabs.sectionTabs {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 .5rem;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+html.layout-mobile .skinHeader .headerTabs .emby-tab-button { min-height: 2.75rem; padding: .5rem 1rem; font-size: .9375rem; }
+html.layout-mobile body:not(.dashboardDocument) .libraryPage:not(#videoOsdPage) { padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)) !important; }
+html.layout-mobile body:has(.nowPlayingBar:not(.hide):not(.nowPlayingBar-hidden)) .libraryPage:not(#videoOsdPage) { padding-bottom: 12rem !important; }
+html.layout-mobile body:not(.dashboardDocument) .appfooter:has(.nowPlayingBar) { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); padding-bottom: 0; }
+html.layout-mobile body:not(.dashboardDocument) .alphaPicker-fixed { bottom: 6rem; }
+html.layout-mobile .skinHeader .headerTabs .jfgl-caustic { opacity: .3; }
+
+/* A tab's own first page has nowhere to go back to. */
+html.layout-mobile.jfgl-tab-root .skinHeader:not(.osdHeader) .headerBackButton { display: none !important; }
+html.layout-mobile.jfgl-tab-root .skinHeader:not(.osdHeader) .pageTitle { margin-inline-start: .75rem; }
+
+/* Home: the picture runs up behind a clear title row. */
+html.layout-mobile.jfgl-ribbon-home .skinHeader:not(.osdHeader)::before { opacity: 0; transition: opacity .2s; }
+html.layout-mobile.jfgl-ribbon-home.jfgl-scrolled .skinHeader:not(.osdHeader)::before { opacity: 1; }
+html.layout-mobile.jfgl-ribbon-home .skinHeader:not(.osdHeader) .headerRight { filter: drop-shadow(0 1px 5px #0009); }
+
+/* Banner: one picture, one name, one main action. Swipe for the next title. */
+html.layout-mobile jfgl-feature { min-block-size: clamp(27rem, 68svh, 40rem); --jfgl-copy-width: 100%; }
+html.layout-mobile jfgl-feature .jfgl-feature-content {
+    display: grid;
+    justify-items: center;
+    padding: 12rem 1.25rem 3rem;
+    text-align: center;
+}
+html.layout-mobile .jfgl-feature-content::before { background: linear-gradient(0deg, var(--jfgl-bg) 3rem, #0b0b0cd1 45%, transparent); }
+html.layout-mobile .jfgl-feature-title { margin: 0; font-size: clamp(2.1rem, 10vw, 3rem); letter-spacing: -.04em; line-height: 1.02; }
+html.layout-mobile .jfgl-feature-logo { max-inline-size: min(17rem, 72vw); max-block-size: 6.5rem; margin-inline: auto; }
+html.layout-mobile .jfgl-feature-facts { margin: .75rem 0 0; color: #ffffffc7; font-size: .875rem; }
+html.layout-mobile .jfgl-feature-actions { flex-wrap: nowrap; justify-content: center; gap: .625rem; width: 100%; margin-block-start: 1.1rem; }
+html.layout-mobile .jfgl-feature-actions > .jfgl-button { flex: 0 1 10.5rem; min-height: 3rem; padding-inline: 1rem; font-size: 1rem; font-weight: 650; }
+html.layout-mobile .jfgl-feature-actions > .jfgl-button svg { display: block; }
+html.layout-mobile .jfgl-feature-actions > .jfgl-button:not(.jfgl-primary) { background: #ffffff26; text-shadow: none; }
+html.layout-mobile jfgl-feature .jfgl-carousel-controls {
+    inset: auto 0 .75rem;
+    justify-content: center;
+    translate: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none;
+}
+html.layout-mobile jfgl-feature .jfgl-carousel-controls > :not(.jfgl-carousel-dots, .jfgl-carousel-sound) { display: none !important; }
+html.layout-mobile .jfgl-carousel-dots { gap: 0; }
+html.layout-mobile .jfgl-button.jfgl-carousel-dot { inline-size: 14px; min-inline-size: 14px; block-size: 24px; min-block-size: 24px; }
+html.layout-mobile .jfgl-button.jfgl-carousel-dot::before { inline-size: 6px; block-size: 6px; }
+html.layout-mobile .jfgl-button.jfgl-carousel-dot[aria-current="true"] { inline-size: 24px; }
+html.layout-mobile .jfgl-button.jfgl-carousel-dot[aria-current="true"]::before { inline-size: 18px; }
+html.layout-mobile jfgl-feature .jfgl-carousel-controls .jfgl-carousel-sound:not([hidden]) {
+    position: absolute;
+    right: .75rem;
+    bottom: -.5rem;
+    display: inline-flex;
+    inline-size: 44px;
+    block-size: 44px;
+    pointer-events: auto;
+}
+
+/* Rows: clean artwork, no corner buttons. Previews start on their own. */
+html.layout-mobile :is(.jfgl-preview-trigger, .jfgl-tv-preview-trigger) { display: none !important; }
+html.layout-mobile #indexPage.homePage #homeTab { --jfgl-home-gutter: 1.25rem; --jfgl-home-card-gap: .75rem; --jfgl-space-shelf: 1.75rem; }
+html.layout-mobile .homePage .sectionTitle { font-size: 1.25rem !important; }
+html.layout-mobile #indexPage.homePage .homeSectionsContainer { padding-top: .25rem; }
+html.layout-mobile .libraryPage .card .cardScalable { --jfgl-radius-card: .75rem; }
+html.layout-mobile .jfgl-collection-grid.itemsContainer { grid-template-columns: 1fr; gap: 1rem; padding-inline: 1.25rem !important; }
+@media (min-width: 40em) { html.layout-mobile .jfgl-collection-grid.itemsContainer { grid-template-columns: 1fr 1fr; } }
+html.layout-mobile .itemsContainer.vertical-wrap .cardOverlayButton { display: none; }
+
+/* Film and show pages: picture, name, one wide Play, then the story. */
+html.layout-mobile .itemDetailPage .infoWrapper > .detailImageContainer { display: none !important; }
+html.layout-mobile .itemDetailPage .itemBackdrop { height: 56vw; min-height: 15rem; max-height: 26rem; background-position: center 25%; box-shadow: inset 0 -7rem 5rem -3rem var(--jfgl-bg); }
+html.layout-mobile .itemDetailPage .detailRibbon { display: block; margin-top: -2.5rem; padding: 0 1.25rem; background: none; }
+html.layout-mobile .itemDetailPage .infoWrapper { display: block; padding: 0; text-align: center; }
+html.layout-mobile .itemDetailPage .nameContainer { margin: 0 0 .5rem; padding: 0; text-align: center; }
+html.layout-mobile .itemDetailPage .nameContainer :is(h1, .itemName) { font-size: clamp(1.75rem, 8vw, 2.25rem); text-wrap: balance; }
+html.layout-mobile .itemDetailPage .itemMiscInfo { justify-content: center; margin-inline: 0; }
+html.layout-mobile .itemDetailPage .mainDetailButtons:not(.hide) { justify-content: space-evenly; gap: .5rem 0; margin: 1rem 0 0; }
+html.layout-mobile .itemDetailPage .mainDetailButtons > button.detailButton.btnPlay:enabled:not(.hide) { flex: 1 0 100%; justify-content: center; min-block-size: 3.25rem; background-color: #fff; font-size: 1.0625rem; }
+html.layout-mobile .itemDetailPage .mainDetailButtons > button.detailButton:enabled:not(.hide):not(.btnPlay) { min-inline-size: 3rem; min-block-size: 3rem; }
+html.layout-mobile .itemDetailPage .detailPagePrimaryContent { padding: 1rem 1.25rem 0; }
+html.layout-mobile .itemDetailPage .detailPagePrimaryContent > .detailSection { display: flex; flex-direction: column; margin: 0; }
+html.layout-mobile .itemDetailPage .detailSection > * { order: 3; }
+html.layout-mobile .itemDetailPage .detailSection > .detailSectionContent { order: 1; }
+html.layout-mobile .itemDetailPage .detailSection > .trackSelections { order: 2; }
+html.layout-mobile .itemDetailPage .detailSectionContent .tagline { margin: 0 0 .5rem; font-size: 1rem; }
+html.layout-mobile .itemDetailPage .detailSectionContent .overview { margin-block: 0 .5rem; }
+
+/* Search: a normal field, with the posters visible straight away. */
+html.layout-mobile #searchPage .searchFieldsInner { min-height: 0; height: 3.25rem; padding: 0 1rem; }
+html.layout-mobile #searchPage .searchFieldsInner .inputLabel { display: none; }
+html.layout-mobile #searchPage .searchFieldsInner .inputContainer { margin: 0 !important; }
+html.layout-mobile #searchPage #searchTextInput { height: 3rem; margin: 0; padding-block: 0 !important; }
+html.layout-mobile #searchPage .searchfields-icon { align-self: center; margin: 0 .5rem 0 0; padding: 0; font-size: 1.5rem; line-height: 1; }
+
+/* Settings: keep the last panel clear of the tab bar. */
+html.layout-mobile .jfgl-safe-panel { width: auto; margin: 0 1rem 1rem; padding: 1rem 1.125rem; }
+html.layout-mobile .userPreferencesPage::after { content: ""; display: block; height: 7rem; }
+/* Player: transport in the middle of the picture, scrubber and options in the glass bar below. */
+html.layout-mobile #videoOsdPage .videoOsdBottom-maincontrols { --edge: max(1rem, env(safe-area-inset-bottom)); padding: 0 .75rem var(--edge); }
+html.layout-mobile #videoOsdPage .osdControls { flex: 1 1 auto; max-width: 40rem; }
+html.layout-mobile #videoOsdPage .videoOsdBottom-hidden { transform: none; }
+html.layout-mobile .jfgl-osd-bar { position: relative; padding: .5rem .9rem .35rem; border-radius: 1.5rem; }
+html.layout-mobile .jfgl-osd-bar > .jfgl-osd-scrub { order: 0; }
+html.layout-mobile .jfgl-osd-bar > .buttons { position: static; z-index: auto; }
+html.layout-mobile #videoOsdPage .videoOsdBottom .buttons { display: block; }
+html.layout-mobile #videoOsdPage :is(.jfgl-osd-start, .btnPreviousChapter, .btnNextChapter) { display: none !important; }
+html.layout-mobile .jfgl-osd-end { justify-content: space-around; }
+html.layout-mobile #videoOsdPage .jfgl-osd-end button { width: 2.75rem; height: 2.75rem; }
+html.layout-mobile #videoOsdPage .jfgl-osd-end button .material-icons { font-size: 1.5rem; }
+html.layout-mobile .jfgl-osd-transport {
+    position: absolute;
+    left: 50%;
+    bottom: calc(50vh - var(--edge));
+    bottom: calc(50dvh - var(--edge));
+    gap: clamp(.75rem, 5vw, 2rem);
+    transform: translate(-50%, 50%);
+}
+html.layout-mobile #videoOsdPage .jfgl-osd-transport button { width: 3.5rem; height: 3.5rem; background: #00000073; box-shadow: inset 0 1px 1px #ffffff59, inset 0 0 0 1px #ffffff1f; }
+html.layout-mobile #videoOsdPage .jfgl-osd-transport .btnPause { width: 5rem; height: 5rem; }
+html.layout-mobile #videoOsdPage .btnPause .material-icons::before { width: 2.5rem; height: 2.5rem; }
+html.layout-mobile .jfgl-osd-scrub .sliderBubble { margin-top: -1rem; }
+html.layout-mobile .jfgl-osd-bar .mdl-slider-container { height: 2.25rem; }
+html.layout-mobile .jfgl-osd-bar .mdl-slider::-webkit-slider-thumb { opacity: 1; }
+html.layout-mobile .osdHeader .pageTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 24em) { html.layout-mobile #videoOsdPage .jfgl-osd-transport button { width: 3rem; height: 3rem; } }
+@media (prefers-reduced-motion: reduce) { .jfgl-tabbar, .jfgl-sheet, .jfgl-sheet-wrap { transition: none !important; } }
+@media (prefers-reduced-transparency: reduce) { .jfgl-tabs::before, .jfgl-tab-search::before { background: #1c1c20; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .jfgl-tabs, .jfgl-tab-search, .jfgl-sheet { border: 1px solid CanvasText; } }

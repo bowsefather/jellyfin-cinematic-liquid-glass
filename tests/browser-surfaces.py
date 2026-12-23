@@ -5,7 +5,7 @@ import os, json, statistics
 root=Path(__file__).resolve().parents[1]
 css=(root/'dist/theme.css').read_text()
 html=(root/'tests/13-surfaces.html').read_text().replace('<link rel="stylesheet" href="../dist/theme.css">','<style id="theme">'+css+'</style>')
-output=root/'evidence/13';output.mkdir(exist_ok=True)
+output=root/'evidence/revision';output.mkdir(exist_ok=True)
 viewports=[(1366,768,'desktop'),(1440,900,'desktop'),(360,800,'mobile'),(390,844,'mobile'),(844,390,'mobile'),(768,1024,'mobile'),(1920,1080,'tv')]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
@@ -16,6 +16,13 @@ with sync_playwright() as p:
   page.set_content(html);page.evaluate('(layout)=>document.documentElement.className="layout-"+layout',layout)
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(w,h,'horizontal document overflow')
   assert page.locator('.detailButton.hide').is_hidden()
+  assert page.locator('#version').bounding_box()['height']>=44
+  assert page.locator('#searchTextInput').evaluate('e=>getComputedStyle(e).borderTopWidth')=='0px'
+  if layout=='desktop':
+   play=page.locator('.btnPlay')
+   play.hover()
+   assert play.evaluate('e=>getComputedStyle(e).color')=='rgb(11, 11, 12)'
+   assert play.evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(250, 249, 246)'
   page.locator('#version').select_option(label='4K');assert page.locator('#version').input_value()=='4K'
   page.locator('#searchTextInput').focus();page.keyboard.press('Tab');assert page.locator('.jfgl-search-clear').evaluate('e=>e===document.activeElement')
   page.keyboard.press('Enter');assert page.locator('#searchTextInput').input_value()==''

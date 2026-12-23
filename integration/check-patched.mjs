@@ -36,7 +36,8 @@ const stubs = {
     'utils/query/queryClient': 'export const queryClient = {fetchQuery: async () => ({Items:[{}]})};',
     'constants/homeSectionType': 'export const DEFAULT_SECTIONS = [], HomeSectionType = {Resume:"resume", NextUp:"nextup", LatestMedia:"latestmedia"};',
     '@jellyfin/sdk/lib/utils/api/image-api': 'export const getImageApi = () => ({});',
-    '@jellyfin/sdk/lib/utils/api/library-api': 'export const getLibraryApi = () => ({});'
+    '@jellyfin/sdk/lib/utils/api/library-api': 'export const getLibraryApi = () => ({});',
+    '@jellyfin/sdk/lib/utils/api/user-view-api': 'export const getUserViewApi = () => ({});'
 };
 registerHooks({
     load(url, context, next) {
@@ -75,7 +76,7 @@ const rows = {addEventListener(){}, classList:{add(){}, contains:s=>s==='section
 const doc = {
     documentElement: {dataset:{}},
     createElement(tagName) {
-        return {tagName, dataset:{}, classList:{add(){}}, setAttribute(){}, addEventListener(){}, removeEventListener(){},
+        return {tagName, dataset:{}, classList:{add(){}, remove(){}}, replaceChildren(){}, setAttribute(){}, addEventListener(){}, removeEventListener(){},
             remove() {view.removeChild(this);}};
     }
 };

@@ -37,7 +37,7 @@
 }
 
 @media (hover: hover) {
-    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.show-focus:focus) {
+    .itemDetailPage .mainDetailButtons > button.detailButton:enabled:hover:not(.btnPlay):not(.show-focus:focus) {
         --jfgl-active-edge: var(--jfgl-accent);
         color: var(--jfgl-accent);
     }

@@ -52,7 +52,12 @@ jobs:
           test -f dist/index.html
       - name: Verify global theme CSS in compiled initial HTML
         run: node integration/check-dist-css.mjs "$RUNNER_TEMP/jellyfin-web/dist"
-      - name: Run upstream lint
+      - name: Type check
+        run: |
+          cd "$RUNNER_TEMP/jellyfin-web"
+          npx tsc --noEmit -p .
+      - name: Run upstream lint (advisory, the theme does not follow upstream's formatting rules)
+        continue-on-error: true
         run: |
           cd "$RUNNER_TEMP/jellyfin-web"
           npm run lint

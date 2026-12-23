@@ -14,7 +14,7 @@ html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPassword
 
 :is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPasswordPinPage).page:not(.hide) {
     background-color: var(--jfgl-bg);
-    background-image: radial-gradient(ellipse at 50% 0%, var(--jfgl-surface), transparent 72%);
+    background-image: none;
     color: var(--jfgl-text);
     scroll-padding-block: max(1rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
 }
@@ -29,7 +29,7 @@ html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPassword
     padding: clamp(0.75rem, 3vw, 1.5rem);
     border-radius: var(--jfgl-radius-panel);
     background: var(--jfgl-surface);
-    box-shadow: inset 0 1px 0 var(--jfgl-glass-quiet-top), inset 0 0 0 1px var(--jfgl-glass-quiet-rim), var(--jfgl-glass-shadow);
+    border: 1px solid #ffffff10;
     color: var(--jfgl-text);
 }
 
@@ -65,7 +65,7 @@ html:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, .forgotPassword
 }
 
 :is(#loginPage, #forgotPasswordPage, .forgotPasswordPinPage) button.raised.block:enabled {
-    border-radius: var(--jfgl-radius-pill);
+    border-radius: .5rem;
     white-space: normal;
     overflow-wrap: anywhere;
     min-block-size: 2.75rem;
@@ -130,4 +130,53 @@ html:has(#loginPage.page:not(.hide)) .toast {
         /* Match the override of the stock outline reset in forced colours. */
         outline-color: Highlight !important;
     }
+}
+
+#loginPage.standalonePage { font-family: var(--jfgl-font); }
+#loginPage.standalonePage .manualLoginForm {
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    max-width: 26rem;
+    background: #151516;
+}
+#loginPage .manualLoginForm > .flex:first-child {
+    justify-content: start;
+    padding: 0;
+}
+#loginPage.standalonePage h1 {
+    margin-block: 0 1em;
+    line-height: 1.1;
+    letter-spacing: -.045em;
+    font-size: clamp(1.7rem, 3vw, 2.15rem);
+    font-weight: 620;
+}
+#loginPage.standalonePage .manualLoginForm input[is="emby-input"]:enabled {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3rem;
+    border: 1px solid #ffffff35;
+    box-shadow: none;
+    padding-inline: .85rem;
+}
+#loginPage.standalonePage .manualLoginForm input[is="emby-input"]:focus { border-color: var(--jfgl-focus); }
+#loginPage .manualLoginForm .inputContainer { margin-bottom: 1.25rem; }
+#loginPage.standalonePage .readOnlyContent { max-width: 26rem; }
+#loginPage.standalonePage button.raised.block:enabled {
+    box-sizing: border-box;
+    margin: 0;
+    padding: .75rem 1rem;
+    font: 550 .95rem/1.35 var(--jfgl-font);
+    text-transform: none;
+    box-shadow: none;
+}
+#loginPage.standalonePage button.raised.block:enabled:not(.button-submit) {
+    color: var(--jfgl-muted);
+    background: transparent;
+}
+#loginPage.standalonePage button.raised.block:enabled:not(.button-submit):is(:hover,:focus-visible) {
+    color: var(--jfgl-text);
+    background: #ffffff0d;
+}
+#loginPage.standalonePage .visualLoginForm #divUsers .cardScalable {
+    border-radius: 14%;
+    overflow: hidden;
 }

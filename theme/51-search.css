@@ -10,3 +10,33 @@
 #searchPage .searchResults .sectionTitle {font-size:var(--jfgl-type-heading)}
 #searchPage .noItemsMessage,.jfgl-search-error {overflow-wrap:anywhere;color:var(--jfgl-muted)}
 @media(forced-colors:active){#searchPage .searchFieldsInner:focus-within,.jfgl-search-clear:focus-visible{outline:3px solid Highlight}}
+
+/* One outline for the whole field, including the native search icon. */
+#searchPage .searchFieldsInner {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    padding-block: .375rem;
+    padding-inline: .875rem .5rem;
+}
+#searchPage .searchFieldsInner #searchTextInput {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    border: 0;
+    border-radius: 0;
+    padding-inline: .25rem;
+    box-shadow: none;
+}
+#searchPage .searchFieldsInner:focus-within #searchTextInput:focus { outline: none; }
+#searchPage .jfgl-search-clear { border-color: transparent; font-size: 1.25rem; }
+#searchPage .jfgl-search-clear:enabled:hover { background-color: #ffffff19; }
+#searchPage .searchResults .cardScalable { border-radius: var(--jfgl-radius-card); }
+#searchPage .searchResults .cardContent:has(> .cardScalable) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: var(--jfgl-radius-card);
+}
+#searchPage .searchResults .cardText { margin-block-start: .375rem; }
+#searchPage .noItemsMessage { margin-block-start: 1.25rem; }

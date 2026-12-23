@@ -1,0 +1,132 @@
+/* Settings: glass panels on a quiet backdrop instead of the stock flat list. */
+html:not(.layout-tv) body:not(.dashboardDocument) .userPreferencesPage {
+    background:
+        radial-gradient(60rem 30rem at 15% -10%, #2a3442 0%, transparent 60%),
+        radial-gradient(50rem 28rem at 95% 0%, #2d2433 0%, transparent 55%),
+        var(--jfgl-bg);
+}
+/* Menu page: each group is a floating card. */
+#myPreferencesMenuPage .readOnlyContent { max-width: 44rem; margin-inline: auto; }
+#myPreferencesMenuPage .verticalSection {
+    padding: 1rem 1rem .75rem;
+    margin-block-end: 1.25rem;
+    border-radius: 1.25rem;
+    background: rgb(26 26 30 / 66%);
+    -webkit-backdrop-filter: blur(20px) saturate(125%);
+    backdrop-filter: blur(20px) saturate(125%);
+    box-shadow: inset 0 1px #ffffff1c, inset 0 0 0 1px #ffffff12, 0 12px 32px #0007;
+}
+#myPreferencesMenuPage .sectionTitle {
+    margin: 0 .5rem .5rem;
+    font: 650 .8rem/1.3 var(--jfgl-font);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--jfgl-muted);
+}
+#myPreferencesMenuPage .listItem-border { border: 0 !important; }
+#myPreferencesMenuPage .listItem {
+    gap: .25rem;
+    padding: .55rem .5rem;
+    border-radius: .875rem;
+    transition: background var(--jfgl-motion-control);
+}
+#myPreferencesMenuPage a:hover .listItem, #myPreferencesMenuPage .listItem:hover { background: #ffffff10; }
+#myPreferencesMenuPage .listItemIcon,
+#myPreferencesMenuPage .listItemIcon.listItemIcon-transparent {
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: .7rem;
+    background: #ffffff12;
+    color: var(--jfgl-accent);
+    font-size: 1.25rem;
+    margin-inline-end: .5rem;
+}
+#myPreferencesMenuPage .listItemBodyText { font: 550 1rem/1.3 var(--jfgl-font); }
+#myPreferencesMenuPage .listItem::after { content: 'chevron_right'; font-family: 'Material Icons'; margin-inline-start: auto; color: #ffffff55; font-size: 1.25rem; }
+
+/* Sub-pages: the form sits in one panel with comfortable controls. */
+html:not(.layout-tv) .userPreferencesPage .settingsContainer > form,
+html:not(.layout-tv) .userPreferencesPage .homeScreenSettingsContainer > form,
+html:not(.layout-tv) .userPreferencesPage .readOnlyContent > form {
+    max-width: 46rem;
+    margin: 0 auto 2rem;
+    padding: 1.25rem 1.5rem 1.5rem;
+    border-radius: 1.25rem;
+    background: rgb(26 26 30 / 66%);
+    -webkit-backdrop-filter: blur(20px) saturate(125%);
+    backdrop-filter: blur(20px) saturate(125%);
+    box-shadow: inset 0 1px #ffffff1c, inset 0 0 0 1px #ffffff12, 0 12px 32px #0007;
+}
+.userPreferencesPage form .sectionTitle {
+    margin-block: 1.75rem .75rem;
+    padding-block-end: .5rem;
+    border-block-end: 1px solid #ffffff14;
+    font: 650 1.15rem/1.3 var(--jfgl-font);
+    letter-spacing: -.01em;
+}
+.userPreferencesPage form .sectionTitle:first-child { margin-block-start: .25rem; }
+.userPreferencesPage :is(.emby-select, .emby-select-withcolor, .emby-input, .emby-textarea),
+.userPreferencesPage form .emby-select-withcolor:not(:focus) {
+    background: #ffffff0d !important;
+    border: 1px solid #ffffff1f !important;
+    border-radius: .75rem !important;
+}
+.userPreferencesPage :is(.emby-select, .emby-input, .emby-textarea):focus { border-color: var(--jfgl-accent) !important; }
+.userPreferencesPage .checkboxContainer { padding: .25rem 0; }
+.userPreferencesPage .emby-checkbox:checked + span + .checkboxOutline,
+.userPreferencesPage .emby-checkbox:checked + .checkboxOutline { background: var(--jfgl-accent) !important; border-color: var(--jfgl-accent) !important; }
+.userPreferencesPage .button-submit {
+    border-radius: var(--jfgl-radius-pill) !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-weight: 650;
+}
+.userPreferencesPage .fieldDescription { color: var(--jfgl-muted); }
+@media (prefers-reduced-transparency: reduce) {
+    #myPreferencesMenuPage .verticalSection, .userPreferencesPage form { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--jfgl-surface) !important; }
+}
+
+/* Settings > Home: private libraries. */
+.jfgl-safe-panel {
+    box-sizing: border-box;
+    max-width: 49rem;
+    margin: 0 auto 2rem;
+    padding: 1.25rem 1.5rem 1.25rem;
+    border-radius: 1.25rem;
+    background: rgb(26 26 30 / 66%);
+    box-shadow: inset 0 1px #ffffff1c, inset 0 0 0 1px #ffffff12, 0 12px 32px #0007;
+    font: 1rem/1.4 var(--jfgl-font);
+}
+.jfgl-safe-panel .sectionTitle { margin: 0 0 .5rem; font: 650 1.15rem/1.3 var(--jfgl-font); }
+.jfgl-safe-panel .jfgl-safe-subtitle { margin: 1.25rem 0 .25rem; font: 600 .875rem/1.3 var(--jfgl-font); color: var(--jfgl-muted); }
+.jfgl-safe-panel .fieldDescription { margin: .25rem 0 0; font-size: .875rem; }
+.jfgl-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; cursor: pointer; }
+.jfgl-safe-list .jfgl-switch-row + .jfgl-switch-row { border-top: 1px solid #ffffff12; }
+.jfgl-switch {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 3.1rem;
+    height: 1.85rem;
+    margin: 0;
+    border-radius: 999px;
+    background: #ffffff2e;
+    cursor: pointer;
+    transition: background 180ms;
+}
+.jfgl-switch::before {
+    content: "";
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px #0006;
+    transition: transform 180ms ease-out;
+}
+.jfgl-switch:checked { background: #34c759; }
+.jfgl-switch:checked::before { transform: translateX(1.25rem); }
+.jfgl-switch:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .jfgl-switch, .jfgl-switch::before { transition: none; } }

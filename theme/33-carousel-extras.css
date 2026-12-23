@@ -1,0 +1,28 @@
+/* Banner placeholder while the first slide loads. */
+jfgl-feature.jfgl-carousel-loading {
+    background:
+        linear-gradient(100deg, transparent 30%, #ffffff0a 50%, transparent 70%) 0 0 / 300% 100%,
+        linear-gradient(180deg, #16161a, var(--jfgl-bg));
+    animation: jfgl-shimmer 1.6s linear infinite;
+}
+@keyframes jfgl-shimmer { to { background-position: -300% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { jfgl-feature.jfgl-carousel-loading { animation: none; } }
+.jfgl-picker { max-block-size: min(85vh, 44rem); overflow-y: auto; }
+
+/* Swiping: vertical scrolling stays with the page, sideways movement belongs to the banner. */
+jfgl-feature { touch-action: pan-y pinch-zoom; overflow: clip; }
+.jfgl-feature-peek { position: absolute; z-index: 1; inset-block: 0; width: 100%; pointer-events: none; }
+jfgl-feature.jfgl-swiping :is(.jfgl-feature-art, .jfgl-feature-video, .jfgl-feature-content, .jfgl-feature-peek) { will-change: transform; }
+/* A filled animation would hold these layers still under the finger. */
+jfgl-feature.jfgl-swiping .jfgl-feature-content > *, jfgl-feature.jfgl-swiping .jfgl-feature-art, jfgl-feature.jfgl-slid > .jfgl-feature-art { animation: none !important; }
+/* The shade stays put while pictures pass beneath it, so no edge travels with the text. */
+jfgl-feature.jfgl-swiping .jfgl-feature-peek .jfgl-feature-fade { display: none; }
+html.layout-mobile jfgl-feature.jfgl-swiping .jfgl-feature-content::before { opacity: 0; }
+html.layout-mobile jfgl-feature.jfgl-swiping > .jfgl-feature-fade { background: linear-gradient(0deg, var(--jfgl-bg) 3rem, #0b0b0cd1 32%, transparent 68%); }
+
+jfgl-feature .jfgl-carousel-controls .jfgl-carousel-sound:disabled { opacity: .35; background: transparent; }
+
+/* The video of the slide being left: fades over the new picture, then goes. After a swipe the new picture is already in place. */
+/* Not quite invisible: a hidden video stops drawing, which is what brings the freeze on. */
+:is(jfgl-feature .jfgl-feature-video, .jfgl-trickplay.jfgl-trickplay-on).jfgl-retiring { opacity: .02; transition: opacity 280ms ease-out; }
+jfgl-feature.jfgl-slid .jfgl-feature-video.jfgl-retiring { transition: none; }

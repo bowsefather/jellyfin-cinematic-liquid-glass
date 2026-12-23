@@ -1,0 +1,98 @@
+/* Library ribbon: Home plus each library, centred in the header on every page. */
+.jfgl-ribbon { display: none; }
+html:not(.layout-tv) body:not(.dashboardDocument) .skinHeader.jfgl-has-ribbon:not(.osdHeader) .jfgl-ribbon {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: var(--jfgl-radius-pill);
+    background: #0003;
+    box-shadow: inset 0 0 0 1px #ffffff17;
+    /* No filter here: the pill has to see the page through the header, not just this track. */
+    position: relative;
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-family: var(--jfgl-font);
+}
+.jfgl-ribbon::-webkit-scrollbar { display: none; }
+.jfgl-ribbon-link {
+    flex: none;
+    box-sizing: border-box;
+    min-height: 2.4rem;
+    padding: .55rem 1.15rem;
+    border-radius: var(--jfgl-radius-pill);
+    color: #e5e5e7;
+    font: 550 .925rem/1.2 var(--jfgl-font);
+    text-decoration: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    text-shadow: 0 1px 4px #0006;
+    white-space: nowrap;
+    transition: background var(--jfgl-motion-control), color var(--jfgl-motion-control);
+}
+.jfgl-ribbon-link:hover { background: #ffffff14; color: #fff; }
+.jfgl-ribbon-link[aria-current="page"] {
+    color: #fff;
+    background: rgb(255 255 255 / 16%);
+    box-shadow: inset 0 1px 1px #ffffff70, inset 0 -1px 1px #ffffff30, inset 0 0 0 1px #ffffff24, 0 2px 5px #0003;
+}
+.jfgl-ribbon.jfgl-ribbon-fits { overflow: visible !important; }
+.jfgl-ribbon:has(.jfgl-lens) .jfgl-ribbon-link[aria-current="page"] {
+    background: transparent;
+    box-shadow: none;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+}
+/* At rest the label sits above the glass; while held or travelling, the glass passes over the labels and bends them. */
+.jfgl-ribbon:has(.jfgl-lens:not([data-held], [data-moving])) .jfgl-ribbon-link[aria-current="page"] { position: relative; z-index: 4; }
+.jfgl-ribbon:has(.jfgl-lens[data-held]) .jfgl-ribbon-link { cursor: grabbing; }
+.jfgl-ribbon:has(.jfgl-lens[data-held]) .jfgl-ribbon-link:hover { background: transparent; }
+.jfgl-ribbon-link:focus-visible { outline: var(--jfgl-focus-width) solid var(--jfgl-focus); outline-offset: 2px; }
+
+/* The ribbon replaces Home's own Home/Favourites tabs. */
+html.jfgl-ribbon-home .skinHeader.jfgl-has-ribbon .headerTabs.sectionTabs { display: none !important; }
+
+@media (min-width: 64em) {
+    html.layout-desktop body:not(.dashboardDocument) .skinHeader.jfgl-has-ribbon:not(.osdHeader) .jfgl-ribbon {
+        position: absolute;
+        top: calc(env(safe-area-inset-top, 0px) + 2.2rem);
+        left: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 52%;
+        z-index: 2;
+    }
+    html.layout-desktop .skinHeader.jfgl-has-ribbon :is(.headerLeft, .headerRight) { max-width: 23%; overflow-x: auto; scrollbar-width: none; }
+    /* Library pages keep their own tabs on a second row under the ribbon. */
+    html.layout-desktop body:not(.dashboardDocument) .skinHeader.jfgl-has-ribbon:not(.osdHeader) .headerTabs.sectionTabs {
+        position: relative;
+        top: auto;
+        left: auto;
+        transform: none;
+        margin: 0 auto .5rem;
+        max-width: 90%;
+        font-size: .85rem;
+    }
+}
+/* Narrow screens: a swipeable second row on Home only, so other pages keep their full height. */
+@media (max-width: 63.99em) {
+    html:not(.layout-tv) .skinHeader.jfgl-has-ribbon .headerTop { flex-wrap: wrap; }
+    html:not(.layout-tv) body:not(.dashboardDocument) .skinHeader.jfgl-has-ribbon:not(.osdHeader) .jfgl-ribbon {
+        order: 10;
+        flex-basis: 100%;
+        width: auto;
+        margin: .25rem 0 .125rem;
+        border-radius: 1.25rem;
+    }
+    html:not(.jfgl-ribbon-home) .skinHeader.jfgl-has-ribbon .jfgl-ribbon { display: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .skinHeader .jfgl-ribbon { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--jfgl-surface); }
+}
+@media (forced-colors: active) {
+    .jfgl-ribbon-link[aria-current="page"] { outline: 2px solid Highlight; }
+}
+

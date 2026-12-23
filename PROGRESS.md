@@ -1,3 +1,9 @@
+> For the 20 December 2026 build see [current setup](README.md) and [revision checks](REVISION.md). The records below describe earlier iterations.
+
+## Visual repair
+
+See [the visual repair notes](VISUAL-FIX.md) for the current changes, source tests and remaining rendering checks. Earlier test results below apply to the versions tested at the time.
+
 # Jellyfin theme progress
 
 ## Current development target • 19 December 2026
