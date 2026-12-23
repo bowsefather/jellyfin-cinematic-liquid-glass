@@ -1,0 +1,46 @@
+name: Author policy
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject Claude attribution
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            commits=$(git rev-list "$BASE_SHA..$HEAD_SHA")
+          elif printf '%s' "$BEFORE_SHA" | grep -Eq '^0+$'; then
+            commits=$(git rev-list "$AFTER_SHA")
+          else
+            commits=$(git rev-list "$BEFORE_SHA..$AFTER_SHA")
+          fi
+
+          failed=0
+          while IFS= read -r commit; do
+            [ -n "$commit" ] || continue
+            metadata=$(git show -s --format='%an%n%ae%n%cn%n%ce' "$commit")
+            trailers=$(git show -s --format=%B "$commit" | git interpret-trailers --parse)
+            if printf '%s\n%s\n' "$metadata" "$trailers" | grep -Eiq 'claude|anthropic'; then
+              echo "::error::Commit $commit contains blocked Claude/Anthropic author or co-author metadata."
+              failed=1
+            fi
+          done <<EOF
+          $commits
+          EOF
+          exit "$failed"
